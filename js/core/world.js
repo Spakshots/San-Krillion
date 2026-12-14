@@ -2,7 +2,7 @@
 const MesaWorld=(()=>{
 'use strict';
 const canvas=document.querySelector('#mesa-world'),c=canvas.getContext('2d',{alpha:false}),mq=matchMedia('(prefers-reduced-motion: reduce)');
-const nightArt=new Image(),dayArt=new Image();nightArt.src='./assets/art/world-night.webp';dayArt.src='./assets/art/world-day.webp';
+const nightArt=new Image(),dayArt=new Image();nightArt.src='./assets/art/world-night-clean.webp';dayArt.src='./assets/art/world-day-clean.webp';
 let w=480,h=300,distance=0,until=0,motion=null,day=0,goal=0,dusk=0,duskGoal=0,mode='home',mixView=1,at=0,nextTime=0,burst=null,arrivalAt=null,arrivalBell=null,departureAt=null,platformReadyAt=null,idleWash=.05;
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
 const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')';
@@ -318,7 +318,7 @@ function frame(ts){
    c.globalAlpha=1
   }
   layer(current,1);
-  if(current!==dayArt)layer(dayArt,Math.max(day,dusk*.54));
+  if(current!==dayArt)layer(dayArt,day*(1-dusk)**2);
   if(dusk>.01){
    const washTop=mobile?0:top;
    const warm=c.createLinearGradient(0,washTop,0,rail);

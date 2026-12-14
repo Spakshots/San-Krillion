@@ -557,3 +557,13 @@ body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
 .ride-results .simple-actions .btn.primary:hover{background:#fff0f1}
 .scene-under .arrival-replay span{color:#ff9aab;margin-right:2px}
 @media(max-width:360px){.scorecard-brand{gap:8px}.scorecard-brand img{width:105px}.scene-under .arrival-replay{flex-basis:auto}}
+
+/* Fade only the last few pixels into the phone's edge colors. No image scaling. */
+@media (pointer:coarse) and (max-width:950px),(max-width:720px){
+ #mesa-world{
+  --edge-fade-top:clamp(13px,calc(13px + env(safe-area-inset-top,0px) * .22),24px);
+  --edge-fade-bottom:clamp(14px,calc(14px + env(safe-area-inset-bottom,0px) * .28),24px);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 var(--edge-fade-top),#000 calc(100% - var(--edge-fade-bottom)),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 var(--edge-fade-top),#000 calc(100% - var(--edge-fade-bottom)),transparent 100%);
+ }
+}
