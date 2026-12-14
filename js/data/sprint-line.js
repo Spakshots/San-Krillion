@@ -823,7 +823,7 @@ for(const r of (typeof SAN_SPRING==='undefined'?[]:SAN_SPRING)){
  bank.push(...questions);lastDay=r.date;
 }
 const topical={};
-for(const x of [...(typeof SAN_SUBJECT_ROTATION==='undefined'?[]:SAN_SUBJECT_ROTATION),...(typeof SAN_CATEGORICAL_TOPICS==='undefined'?[]:SAN_CATEGORICAL_TOPICS),...(typeof SAN_HOUSING_STOP_TOPICS==='undefined'?[]:SAN_HOUSING_STOP_TOPICS),...(typeof SAN_GREEK_TOPIC_ROTATION==='undefined'?[]:SAN_GREEK_TOPIC_ROTATION),...(typeof SAN_DEC15_SCOPE==='undefined'?[]:SAN_DEC15_SCOPE)]){
+for(const x of [...(typeof SAN_SUBJECT_ROTATION==='undefined'?[]:SAN_SUBJECT_ROTATION),...(typeof SAN_CATEGORICAL_TOPICS==='undefined'?[]:SAN_CATEGORICAL_TOPICS),...(typeof SAN_HOUSING_STOP_TOPICS==='undefined'?[]:SAN_HOUSING_STOP_TOPICS),...(typeof SAN_GREEK_TOPIC_ROTATION==='undefined'?[]:SAN_GREEK_TOPIC_ROTATION),...(typeof SAN_DEC15_SCOPE==='undefined'?[]:SAN_DEC15_SCOPE),...(typeof SAN_PUBLIC_ROAD_TOPICS==='undefined'?[]:SAN_PUBLIC_ROAD_TOPICS),...(typeof SAN_PERMIT_FOOD_TOPICS==='undefined'?[]:SAN_PERMIT_FOOD_TOPICS)]){
  const day=days[x.date],slots=topical[x.date]??day?.ids;
  if(!slots?.includes(x.old)||claimed.has(x.id)||usedPrompts.has(norm(x.question)))throw Error('Invalid topical swap '+x.date);
  const q={id:x.id,tag:x.tag,q:x.question,note:x.note,src:x.sources[0],extraSources:x.sources.slice(1),a:merge(x.answers),sprint:true};

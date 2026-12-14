@@ -28,7 +28,8 @@ function balancedSprint(q){
  const tuned=count?{...q,a:q.a.map(a=>toRare.has(a)?{...a,points:60,rarity:'Rare'}:a)}:q;
  const answerSource='https://markfreemanfilms.sdsu.edu/wp-content/uploads/2020/02/Free-Speech-NYTimes.pdf#page=3';
  const result=q.id==='sprint-week-traditions'?{...tuned,a:[...tuned.a,{names:['The Koala handouts','The Koala','Koala','Koala newspaper'],points:30,rarity:'Schooler',note:'Independent satirical newspaper historically distributed on campus.',source:answerSource}],extraSources:[...tuned.extraSources,answerSource]}:tuned;
- balancedSprintQuestions.set(q,result);return result;
+ const complete=typeof extendVerifiedCourseArchive==='function'?extendVerifiedCourseArchive(result):result;
+ balancedSprintQuestions.set(q,complete);return complete;
 }
 const rarityOrders=new WeakMap(),rarityVariants=new WeakMap();
 const rarityDays=new Map(),rarityDayCounts=new Map();
