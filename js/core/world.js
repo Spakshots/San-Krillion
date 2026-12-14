@@ -48,7 +48,7 @@ function poly(points,f){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(Math.
 const cabinWindows=[-55,-41,-27,16,30,44];
 const onboard=new Set([0,2,5]);
 const boarding=new Map(),naturalRideEvents=new Map(),seatedUntil=new Map();
-let doorsSince=0,doorsUntil=0;
+let doorsSince=0,doorsUntil=0,hoverDoor=0,doorFrameAt=0;
 function addPassenger(){
  const all=Array.from({length:cabinWindows.length*2},(_,i)=>i);
  const vacant=all.filter(i=>!onboard.has(i));
@@ -321,7 +321,7 @@ let walkTargets=[],heldWalker=null,walkerAnchor=0,walkerRail=0;
 const droppedWalkers=new Map();
 function resetWalkerDrag(){
  walkTargets=[];heldWalker=null;droppedWalkers.clear();
- boarding.clear();naturalRideEvents.clear();seatedUntil.clear();doorsSince=doorsUntil=0;
+ boarding.clear();naturalRideEvents.clear();seatedUntil.clear();doorsSince=doorsUntil=hoverDoor=doorFrameAt=0;
  document.body.classList.remove('platform-grab','platform-grabbing');
 }
 function walkerPoint(e){
@@ -347,9 +347,24 @@ function moveWalker(point){
  heldWalker.vy=lerp(heldWalker.vy,clamp((pt.y-heldWalker.py)/dt,-320,320),mix);
  heldWalker.x=x;heldWalker.y=y;heldWalker.px=pt.x;heldWalker.py=pt.y;heldWalker.lastAt=now;
 }
-function dropWalker(id,input){
+function overCoachDoor(p,anchor=walkerAnchor,rail=walkerRail-1){
+ // Test the rider's torso, not the mouse or finger, against the drawn doors.
+ return !!p&&Math.abs(p.x-anchor)<=13&&p.y-9>=rail-37&&p.y-9<=rail-12;
+}
+function previewDoors(ts,anchor,rail){
+ const target=overCoachDoor(heldWalker,anchor,rail)?1:0;
+ const step=Math.max(0,Math.min(1,(ts-doorFrameAt)/(target?130:160)));
+ doorFrameAt=ts;
+ hoverDoor=mq.matches?target:clamp(hoverDoor+(target?step:-step));
+ return smooth(hoverDoor);
+}
+function dropWalker(id,input,acceptDoor=false){
  if(!heldWalker||id!=null&&(heldWalker.id!==id||heldWalker.input!==input))return;
  const d=heldWalker,now=performance.now();heldWalker=null;
+ document.body.classList.remove('platform-grabbing','platform-grab');
+ if(acceptDoor&&mode==='home'&&overCoachDoor(d)){
+  boardWalker(d.look,d.x,d.y,now);return;
+ }
  // An idle hold drops straight down; a fresh drag carries its velocity into flight.
  const fresh=clamp(1-(now-d.lastAt-32)/155);
  const releaseVx=d.vx*fresh,vy=clamp(d.vy*fresh,-220,270);
@@ -358,7 +373,6 @@ function dropWalker(id,input){
   x:d.x,y:Math.min(d.y,walkerRail),vx:releaseVx/3,vy:Math.abs(releaseVx)>120&&Math.abs(vy)<110?Math.min(vy,-hop):vy,
   direction:d.direction,at:now
  });
- document.body.classList.remove('platform-grabbing','platform-grab');
 }
 
 addEventListener('pointerdown',e=>{
@@ -373,7 +387,7 @@ addEventListener('pointermove',e=>{
   if(e.buttons===0)dropWalker(e.pointerId,'mouse');else moveWalker(e);
  }else if(!heldWalker&&e.pointerType==='mouse')document.body.classList.toggle('platform-grab',!!walkerTarget(e));
 },{passive:true,capture:true});
-for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,e=>dropWalker(e.pointerId,'mouse'),true);
+for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,e=>dropWalker(e.pointerId,'mouse',type==='pointerup'),true);
 addEventListener('blur',()=>dropWalker());
 // Only capture a finger that starts on a walker. Empty-space pulls still go
 // to the home screen's normal squeeze gesture, and controls keep their taps.
@@ -393,7 +407,7 @@ addEventListener('touchmove',e=>{
 for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{
  if(heldWalker?.input!=='touch')return;
  const t=Array.from(e.changedTouches).find(t=>t.identifier===heldWalker.id);if(!t)return;
- dropWalker(t.identifier,'touch');stopWalkerTouch(e);
+ dropWalker(t.identifier,'touch',type==='touchend');stopWalkerTouch(e);
 },{capture:true,passive:false});
 const platformGravity=790;
 const coachRoofOffset=45; // Walker ground y minus the trolley roof y.
@@ -593,7 +607,8 @@ function frame(ts){
  if(mode!=='utility'){c.globalAlpha=mode==='home'?(platformPeople.length?1:.96):.89}
  const coachX=entering.x+jolt,coachY=rail-2-Math.max(0,jolt*.8);
  const passengers=boardingPoses(ts,anchor,rail);
- const open=entering.phase==='parked'?doorsOpen(ts):0;
+ const open=mode==='home'&&entering.phase==='parked'
+  ?Math.max(doorsOpen(ts),previewDoors(ts,anchor,rail)):0;
  coach(coachX,coachY,rolling||starting||entering.rolling,open);
  c.globalAlpha=1;
  coachArrival(ts,anchor,rail-2);
