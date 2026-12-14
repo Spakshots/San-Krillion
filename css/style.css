@@ -469,7 +469,10 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  .first-load .top .brand{--arrive-delay:.02s;animation:corner-arrival .42s ease-out var(--arrive-delay) both}
  .first-load .top .menu-trigger{--arrive-delay:.10s;animation:corner-arrival .44s ease-out var(--arrive-delay) both}
  .scene-first-load .scene-kicker{animation:scene-text-in .42s ease-out .03s both}
- .scene-first-load .scene-title h1{animation:scene-logo-in .60s cubic-bezier(.20,.74,.25,1) .08s both}
+ .scene-first-load .scene-title h1{position:relative;isolation:isolate;animation:scene-logo-in .91s linear .035s both}
+ .scene-first-load .scene-title h1::before,.scene-first-load .scene-title h1::after{content:'';position:absolute;pointer-events:none;opacity:0;z-index:-1}
+ .scene-first-load .scene-title h1::before{inset:-24% 4%;background:radial-gradient(ellipse,#ffe0a757 8%,#e9955d20 48%,transparent 72%);animation:wordmark-halo .95s ease-out .12s both}
+ .scene-first-load .scene-title h1::after{inset:-20% 0;background:radial-gradient(circle at 3% 45%,#fff1be 0 2px,transparent 3px),radial-gradient(circle at 12% 78%,#ffc277 0 1px,transparent 2px),radial-gradient(circle at 96% 34%,#fff1be 0 2px,transparent 3px),radial-gradient(circle at 88% 76%,#ffc277 0 2px,transparent 3px);animation:wordmark-sparks .72s ease-out .21s both}
  .scene-first-load .scene-description{animation:scene-text-in .47s ease-out .19s both}
  .scene-first-load .boarding{animation:scene-controls-in .47s cubic-bezier(.16,.72,.22,1) .22s both}
  .scene-first-load .scene-how:first-child{animation:scene-controls-in .42s ease-out .33s both}
@@ -477,7 +480,15 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  .scene-first-load .scene-credits{animation:scene-text-in .38s ease-out .45s both}
  .scene-first-load .boarding:focus-within,.scene-first-load button:focus-visible,.first-load .top button:focus-visible{animation:none}
  @keyframes corner-arrival{from{opacity:.55;transform:translateY(-7px)}to{opacity:1;transform:none}}
- @keyframes scene-logo-in{0%{opacity:.43;transform:translateY(9px) scale(.96)}65%{opacity:1;transform:translateY(-2px) scale(1.008)}100%{opacity:1;transform:none}}
+ @keyframes scene-logo-in{
+  0%{opacity:.1;transform:translateY(17px) scale(.78);animation-timing-function:cubic-bezier(.14,.68,.25,1)}
+  42%{opacity:1;transform:translateY(-5px) scale(1.075);animation-timing-function:ease-in-out}
+  68%{transform:translateY(2px) scale(.985);animation-timing-function:ease-out}
+  84%{transform:translateY(-1px) scale(1.009);animation-timing-function:ease-out}
+  100%{opacity:1;transform:none}
+ }
+ @keyframes wordmark-halo{0%{opacity:0;transform:scale(.68,.6)}35%{opacity:.9}100%{opacity:0;transform:scale(1.25,1.5)}}
+ @keyframes wordmark-sparks{0%{opacity:0;transform:scale(.83,.72)}35%{opacity:.94}100%{opacity:0;transform:scale(1.14,1.35)}}
  @keyframes scene-text-in{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
  @keyframes scene-controls-in{0%{opacity:.60;transform:translateY(10px)}70%{opacity:1;transform:translateY(-1px)}100%{opacity:1;transform:none}}
 }

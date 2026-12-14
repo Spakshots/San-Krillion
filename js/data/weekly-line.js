@@ -47,7 +47,8 @@ const ROTATING_STOPS=Object.freeze([
 const PEOPLE_SPOTLIGHT = Object.freeze({
  '2026-12-22': [2,'current-aztecs-26'],
  '2026-12-24': [5,'current-ifc-board-26'],
- '2026-12-26': [5,'current-cpa-board-26']
+ '2026-12-26': [5,'current-cpa-board-26'],
+ '2027-01-04': [5,'public-sorority-members-26']
 });
 function dailyQuestionIds(day,bank=WEEK_BANK){
  const scheduled=MESA_WEEK[day];

@@ -127,8 +127,9 @@ function ambient(ts,scene,rail,anchor){
 }
 function coachArrival(ts,x,y){
  if(arrivalAt===null||mode!=='home'||mq.matches)return;
- const t=(ts-arrivalAt)/1000;
+ const t=(ts-arrivalAt-INTRO_DELAY-INTRO_ROLL)/1000;
  if(t>1.04){arrivalAt=null;return}
+ if(t<0)return;
  const windows=[-55,-41,-27,-9,2,16,30,44];
  for(let i=0;i<windows.length;i++){
   const age=(t-.085-i*.061)/.34;
@@ -177,6 +178,16 @@ const platformWalks=[
  [1, 1,0,16,1.74],[-1,-1,0,14,2.25],
  [-1,1,2,15,3.0],[1,-1,2,17,3.72]
 ];
+const INTRO_DELAY=280,INTRO_ROLL=1230;
+function openingCoach(ts,anchor){
+ if(arrivalAt===null||mode!=='home'||mq.matches)return {x:anchor,phase:'parked',rolling:false};
+ const elapsed=ts-arrivalAt;
+ if(elapsed<INTRO_DELAY)return {x:-78,phase:'waiting',rolling:false};
+ const u=clamp((elapsed-INTRO_DELAY)/INTRO_ROLL);
+ // Ease in, cover ground visibly, and brake into the same continuous-world anchor.
+ const ease=u*u*(3-2*u);
+ return {x:lerp(-78,anchor,ease),phase:u<1?'entering':'parked',rolling:u<1}
+}
 function platform(ts,anchor,rail){
  if(mode!=='home'||motion||distance>.2||mixView<.995){platformReadyAt=null;return []}
  if(platformReadyAt===null)platformReadyAt=ts+360;
@@ -232,7 +243,11 @@ function frame(ts){
  box(0,0,w,h,'rgba(21,15,34,'+idleWash+')');
  // Lights and weather are drawn after the scenery wash, not dimmed with the buildings.
  ambient(ts,scenery,rail,anchor);
- const platformPeople=platform(ts,anchor,rail);
+ const entering=openingCoach(ts,anchor);
+ const platformPeople=entering.phase==='parked'?platform(ts,anchor,rail):[];
+ if(entering.phase!=='parked')platformReadyAt=null;
+ canvas.dataset.introCoach=entering.phase;
+ canvas.dataset.coachX=String(Math.round(entering.x));
  if(platformPeople.length){
   // Hide feet and shadows under the carriage as well as torsos behind it.
   c.save();c.beginPath();c.rect(0,0,Math.round(anchor)-66,h);
@@ -241,7 +256,7 @@ function frame(ts){
   c.restore();
  }
  if(mode!=='utility'){c.globalAlpha=mode==='home'?(platformPeople.length?1:.96):.89}
- coach(anchor+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting);
+ coach(entering.x+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting||entering.rolling);
  c.globalAlpha=1;
  coachArrival(ts,anchor,rail-2);
  canvas.dataset.platformWalkers=String(platformPeople.filter(([x])=>x>0&&x<w&&Math.abs(x-anchor)>67).length);

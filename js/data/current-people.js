@@ -2,9 +2,55 @@
 // Do not edit these answer sets after their daily boards open; make a new bank for a new season.
 (()=>{
 const sports={
+  "baseball": {
+    "source": "https://goaztecs.com/sports/baseball/roster",
+    "label": "Baseball 2027",
+    "names": [
+      "Ryall Campbell",
+      "Dawson Santana",
+      "Adam Magpoc",
+      "Brady Petit",
+      "Elias Duncan",
+      "Dylan Slakey",
+      "Landon Dodge",
+      "Nico Newhan",
+      "Drew Rutter",
+      "Tyler Holley",
+      "Jabin Trosky",
+      "Joey Monetti",
+      "Garren Rizzo",
+      "Max Farrell",
+      "Levi Jones",
+      "Bryce McKnight",
+      "Jake Frohn",
+      "Mateo Villanueva",
+      "Matthew Morrell",
+      "Alito McBean",
+      "Justin Gaisford",
+      "Ryan Jackson",
+      "Chris Canavan",
+      "Justin Gladfelter",
+      "Sawyer Deering",
+      "Kai Yovanovich",
+      "Trey Telfer",
+      "Connor Shaw",
+      "Parker Kristall",
+      "Jaden Noot",
+      "Zach Justice",
+      "Andrew Parker",
+      "Lukas Sarantos",
+      "Evan Miranda",
+      "Alec Belardes",
+      "Devon Laguinto",
+      "Reeve Boyd",
+      "Bradley Gilbert",
+      "Drew Talavs",
+      "Zane Kelly"
+    ]
+  },
   "football": {
-    "source": "https://goaztecs.com/sports/football/roster/season/2026",
-    "label": "Football · 2026",
+    "source": "https://goaztecs.com/sports/football/roster",
+    "label": "2026 Football",
     "names": [
       "Nathan Acevedo",
       "Lucan Amituanai",
@@ -117,8 +163,8 @@ const sports={
     ]
   },
   "mens-basketball": {
-    "source": "https://goaztecs.com/sports/mens-basketball/roster/season/2026-27",
-    "label": "Men’s basketball · 2026–27",
+    "source": "https://goaztecs.com/sports/mens-basketball/roster",
+    "label": "Men's Basketball 2026-27",
     "names": [
       "David Torresani",
       "Chance Gladden",
@@ -138,29 +184,181 @@ const sports={
       "Bear Cherry"
     ]
   },
-  "womens-basketball": {
-    "source": "https://goaztecs.com/sports/womens-basketball/roster/season/2026-27",
-    "label": "Women’s basketball · 2026–27",
+  "mens-golf": {
+    "source": "https://goaztecs.com/sports/mens-golf/roster",
+    "label": "Men's Golf 2026-27",
     "names": [
-      "Kennedy Lee",
-      "Alayna Kraus",
-      "Ellie Chen",
-      "Alyssa Jackson",
-      "Izzy Navarro",
-      "Natalia Martinez",
-      "Maria Konstantinidou",
-      "Mairead Hearty",
-      "Bailey Barnhard",
-      "Eva DeChent",
-      "Naomi Panganiban",
-      "Dionne Madjo",
-      "Mayenabasi Akpan",
-      "Nayli Padilla"
+      "Luke Bailey",
+      "Brayden Forte",
+      "Teddy Gardner",
+      "Eli Geddy",
+      "Kai Hirayama",
+      "Miles Kuhl",
+      "Dylan Oyama",
+      "Beau Sahr",
+      "Grayson Sebastian",
+      "Harry Takis",
+      "Lequan Wang"
+    ]
+  },
+  "mens-soccer": {
+    "source": "https://goaztecs.com/sports/mens-soccer/roster",
+    "label": "Men's Soccer 2026",
+    "names": [
+      "Andrew Klott",
+      "Trevor Wilson",
+      "Nic Diana",
+      "Avery Huggins",
+      "Mattia Boldrini",
+      "Luke Fischer",
+      "Cedric Ngounou",
+      "Jaxson Hutcheon",
+      "Carson Ballagh",
+      "Juan Zepeda",
+      "Yahir Ocampo Navarro",
+      "Kian McCusker",
+      "Oscar Emilio Trujillo Lizárraga",
+      "Adam Okorodudu",
+      "Sami Tsipena",
+      "Dylan Presto",
+      "Nik Orth",
+      "Jonah Kawamura",
+      "Max Mair",
+      "Greyson Moreno",
+      "Griffin Brandon",
+      "Gio Aguirre",
+      "Brecken Bowers",
+      "Owen Faris",
+      "Dylan Mair",
+      "Luke Strassburg",
+      "Daniel Prentice",
+      "Lucas Caffo"
+    ]
+  },
+  "mens-tennis": {
+    "source": "https://goaztecs.com/sports/mens-tennis/roster",
+    "label": "Men's Tennis 2026-27",
+    "names": [
+      "Blake Anderson",
+      "Brock Anderson",
+      "Maxime Baur",
+      "Dinko Dinev",
+      "William Kleege",
+      "Jan Kobierski",
+      "Aleksi Lofman",
+      "Piotr Siekanowicz",
+      "Finn Willman"
+    ]
+  },
+  "softball": {
+    "source": "https://goaztecs.com/sports/softball/roster",
+    "label": "Softball 2027",
+    "names": [
+      "Mia Rodriguez",
+      "Emma French",
+      "Julie Holcomb",
+      "Kiara Cisneros",
+      "McKena Harvey",
+      "Jazmin Williams",
+      "Ella Kim",
+      "Olivia DiNardo",
+      "Matti Kwarta",
+      "Ava Schaffel",
+      "Quinn Waiki",
+      "Shannon Cunningham",
+      "Jayleen Hernandez",
+      "Ava Sin",
+      "Kaila Pollard",
+      "Zoey Thomas",
+      "Andrea Tall",
+      "Olivia Gigante",
+      "Carley Mulcahey",
+      "Faith Jordan",
+      "Bella Granata"
+    ]
+  },
+  "swimming-and-diving": {
+    "source": "https://goaztecs.com/sports/swimming-and-diving/roster",
+    "label": "Women's Swimming and Diving 2026-27",
+    "names": [
+      "Kaydence Bispo",
+      "Roni Black",
+      "Elisa Branca",
+      "Hannah Campbell",
+      "Belen Cano",
+      "Lucy Chavez",
+      "Alex Downing",
+      "Isabella Gomez",
+      "Ava Haese",
+      "Sophia Hineline",
+      "Amber Janky",
+      "Ginger Kiefer",
+      "Alli Mann",
+      "Grace Mering",
+      "Ella Minor",
+      "Alex Murphy",
+      "Meja Palmer",
+      "Liv Peebles",
+      "Melanie Quinto",
+      "Julia Reed",
+      "Alyssa Schiller",
+      "Camille Seiley",
+      "Charlotte Sevin",
+      "Alina Skrocki",
+      "Abby Slater",
+      "Sierra Tallman",
+      "Gracie Thornton"
+    ]
+  },
+  "track-and-field": {
+    "source": "https://goaztecs.com/sports/track-and-field/roster",
+    "label": "Women's Track and Field 2026-2027",
+    "names": [
+      "Laraigh Allen",
+      "Alyssa Alumbres",
+      "Taylor Anyansi",
+      "Sydney Ash",
+      "Peyton Bedrosian",
+      "Kelia Bentham",
+      "Takiyah Blue",
+      "Alonna Bush",
+      "Rickelle Bush",
+      "Brinley Campbell",
+      "Olivia Campos",
+      "Ana Luisa Couto Soares Ferraz",
+      "Pharalynn Dickson",
+      "Jenna Fee Feyerabend",
+      "Mackenzie Forrest",
+      "Isabella Frisone",
+      "Giselle Galles",
+      "Emilia Greenway",
+      "Alexa Hamilton",
+      "Delaney Hennigan",
+      "Olivia Hicks",
+      "Charlize James",
+      "Karina Janik",
+      "Delaney Johns",
+      "Katrina Lace",
+      "Maya Lija",
+      "Ariella Llorens",
+      "Elliana Lomeli",
+      "Lidia Major",
+      "Aji Mbye",
+      "Isabella Nilsen",
+      "Ginger Oberg",
+      "Mia Reid",
+      "Madison Riccardi",
+      "Emily Russo",
+      "Kayla Tassara",
+      "Mikaela Warr",
+      "Skylar Watts",
+      "Alexis Wolfinger",
+      "Suzi Woodall"
     ]
   },
   "volleyball": {
-    "source": "https://goaztecs.com/sports/volleyball/roster/season/2026",
-    "label": "Women’s volleyball · 2026",
+    "source": "https://goaztecs.com/sports/volleyball/roster",
+    "label": "Women's Volleyball 2026",
     "names": [
       "Gianna Bender",
       "Annelise Rising",
@@ -181,9 +379,131 @@ const sports={
       "Kendall Mairs"
     ]
   },
+  "water-polo": {
+    "source": "https://goaztecs.com/sports/water-polo/roster",
+    "label": "Women's Water Polo 2027",
+    "names": [
+      "Kyla Pranajaya",
+      "Celia Vaquero Baena",
+      "Grace Phillips",
+      "Marie Fehring",
+      "Lucy Bullock",
+      "Anay Smith",
+      "Amit Faibish",
+      "Poppy Phillips",
+      "Ioanna Petiki",
+      "Mimi Stoupas",
+      "Julianne Stark",
+      "Bori Vegvari",
+      "Avery Sullivan",
+      "Laura Dumont",
+      "Makena Macedo",
+      "Lucy Nihart",
+      "Sammi Byers",
+      "Clara O'Connor",
+      "Ella Binney",
+      "Natalia Barrot",
+      "Mackenzie Dollander"
+    ]
+  },
+  "womens-basketball": {
+    "source": "https://goaztecs.com/sports/womens-basketball/roster",
+    "label": "Women's Basketball 2026-27",
+    "names": [
+      "Kennedy Lee",
+      "Alayna Kraus",
+      "Ellie Chen",
+      "Alyssa Jackson",
+      "Izzy Navarro",
+      "Natalia Martinez",
+      "Maria Konstantinidou",
+      "Mairead Hearty",
+      "Bailey Barnhard",
+      "Eva DeChent",
+      "Naomi Panganiban",
+      "Dionne Madjo",
+      "Mayenabasi Akpan",
+      "Nayli Padilla"
+    ]
+  },
+  "womens-cross-country": {
+    "source": "https://goaztecs.com/sports/womens-cross-country/roster",
+    "label": "Women's Cross Country 2026",
+    "names": [
+      "Rickelle Bush",
+      "Olivia Campos",
+      "Mackenzie Forrest",
+      "Isabella Frisone",
+      "Emilia Greenway",
+      "Delaney Hennigan",
+      "Karina Janik",
+      "Delaney Johns",
+      "Ariella Llorens",
+      "Elliana Lomeli",
+      "Ginger Oberg",
+      "Emily Russo",
+      "Skylar Watts",
+      "Alexis Wolfinger"
+    ]
+  },
+  "womens-golf": {
+    "source": "https://goaztecs.com/sports/womens-golf/roster",
+    "label": "Women's Golf 2026-27",
+    "names": [
+      "Kaylee Chung",
+      "Emma Delwes",
+      "Amelia Garibaldi",
+      "Fia Lindblom",
+      "Manon Martin",
+      "Ema Narita",
+      "Emilia Nordström",
+      "Emilia Omander",
+      "Kylie Warner"
+    ]
+  },
+  "womens-lacrosse": {
+    "source": "https://goaztecs.com/sports/womens-lacrosse/roster",
+    "label": "Women's Lacrosse 2027",
+    "names": [
+      "Addie Brown",
+      "Lilah Turley",
+      "Margot Lingo",
+      "Cameron Silver",
+      "Macie Buell",
+      "Millie Prager",
+      "Liv Tramontana",
+      "Jackie Jimenez",
+      "Jordan Dobin",
+      "Presley Mitchell",
+      "Sophia Miller",
+      "Hannah Simon",
+      "Matty Meier",
+      "Megan McDevitt",
+      "Lynsey Dondero",
+      "Ava Lawrence",
+      "Morgan Navarre",
+      "Mia Maechtel",
+      "Lucy Moore",
+      "Michela Paterson",
+      "Avery Anderson",
+      "Holland Sutter",
+      "Amina Pope",
+      "Katelyn Sclafani",
+      "Catherine Tonelli",
+      "Tatum Bryant",
+      "Sophia Bruzzone",
+      "Madison Rewey",
+      "Barrett Doan",
+      "Molly Jacobson",
+      "Julia Evans",
+      "Sam Melville",
+      "Riley Padian",
+      "Grace Moore"
+    ]
+  },
   "womens-soccer": {
-    "source": "https://goaztecs.com/sports/womens-soccer/roster/season/2026",
-    "label": "Women’s soccer · 2026",
+    "source": "https://goaztecs.com/sports/womens-soccer/roster",
+    "label": "Women's Soccer 2026",
     "names": [
       "Sammy Martinez",
       "Kenzie Yoder",
@@ -211,6 +531,20 @@ const sports={
       "Karoline Lundstrom",
       "Eva Wees"
     ]
+  },
+  "womens-tennis": {
+    "source": "https://goaztecs.com/sports/womens-tennis/roster",
+    "label": "Women's Tennis 2026-27",
+    "names": [
+      "Jayna Clemens",
+      "Constanza Fernandez Rincon",
+      "Vesa Gjinaj",
+      "Azuna Ichioka",
+      "Tea Lukic",
+      "Teja Tirunelveli",
+      "Vessa Turley",
+      "Liisa Varul"
+    ]
   }
 };
 const ifc=["Brendan Messinger", "Yuu Duffy", "Dimitri Perez", "Ben Berger", "Glenn Powers", "Oliver Chase", "Dominic Wetton", "Blane Austin", "Weston Hory", "Nate Anderson", "Charlie Leonard"];
@@ -233,8 +567,8 @@ function peopleBank(id,tag,prompt,hint,sources,rows,known=new Map()){
  const q=weekBank(id,tag,prompt,hint,sources,items.map(x=>x.names.join('|')+':'+x.points).join(';'));
  q.a.forEach((a,i)=>{a.note=items[i].label});
 }
-peopleBank('current-aztecs-26','On the roster','Name an SDSU varsity athlete on a 2026 or 2026–27 roster.',
- 'Football, men’s or women’s basketball, women’s volleyball, and women’s soccer count. A last name works if it’s unique.',
+peopleBank('current-aztecs-26','On the roster','Name an SDSU varsity athlete from the 2026–27 school year.',
+ 'Any SDSU NCAA team counts, including the published 2027 spring rosters. A last name works if it’s unique.',
  Object.values(sports).map(t=>t.source),sportsRows,familiar);
 peopleBank('current-ifc-board-26','Fraternity leadership','Name a member of SDSU’s fall 2026 Interfraternity Council executive board.',
  'Think IFC officers, rather than every member of an individual fraternity. A unique last name counts.',
@@ -243,4 +577,13 @@ peopleBank('current-cpa-board-26','Sorority leadership','Name a member of SDSU�
  'Think council officers, rather than every member of an individual sorority. A unique last name counts.',
  ['https://www.linkedin.com/posts/sdsu-college-panhellenic-association_sdsu-panhellenic-sororitylife-activity-7440493961288347649-6dlg',greekSource],
  cpa.map(n=>[n,'College Panhellenic Association · 2026']),new Map([[cpa[0],17],[cpa[1],27],[cpa[2],36]]));
+// First-party announcements verify the chapter, not just a school affiliation.
+const cpaChapters=['Pi Beta Phi','Delta Gamma','Kappa Delta','Alpha Chi Omega','Kappa Alpha Theta','Kappa Alpha Theta','Alpha Gamma Delta','Pi Beta Phi','Gamma Phi Beta','Chi Omega','Chi Omega','Alpha Gamma Delta','Gamma Phi Beta','Kappa Delta'];
+const cpaSource='https://www.linkedin.com/posts/sdsu-college-panhellenic-association_sdsu-panhellenic-sororitylife-activity-7440493961288347649-6dlg';
+const rhoSource='https://www.linkedin.com/company/sdsu-rholambda';
+peopleBank('public-sorority-members-26','Chapter roll call',
+ 'Name an SDSU sorority member listed on a 2026 Panhellenic or 2026–27 Rho Lambda board.',
+ 'Use a name publicly announced alongside their chapter by either organization. A unique last name counts.',
+ [cpaSource,rhoSource],cpa.map((name,i)=>[name,cpaChapters[i]]).concat([['Hailey O’Quinn','Gamma Phi Beta'],['Olivia Feldman','Delta Gamma']]),
+ new Map([['Macy Clark',19],['Makenna James',29],['Hannah Hirsch',43]]));
 })();
