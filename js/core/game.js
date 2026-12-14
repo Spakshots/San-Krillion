@@ -28,7 +28,7 @@ function home(focus=true){
  const intro=!playedEntrance&&!matchMedia('(prefers-reduced-motion: reduce)').matches;playedEntrance=true;
  mount(`<section class="title-screen${intro?' scene-first-load':''}" aria-label="San Krillion title screen">
  <div class="title-shade" aria-hidden="true"></div>
- <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1><span class="visually-hidden">San Krillion</span><img src="./assets/art/title.svg?v=soft-arcade" alt="" width="852" height="84"></h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
+ <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1><span class="visually-hidden">San Krillion</span><img src="./assets/art/title.svg?v=scarlet-white" alt="" width="852" height="84"></h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
  <div class="scene-bottom"><form id="board-form" class="boarding"><button class="board-button${ready?' board-ready':''}" type="submit">${done?'View today’s score':pending?'Resume daily':'Begin Ride'}</button></form>
  <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button></div>
  <p class="scene-credits" id="rollover" data-day="${d}">New route at midnight Pacific.</p></div></section>`,'play',focus,true);

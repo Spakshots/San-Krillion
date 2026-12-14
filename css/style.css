@@ -469,10 +469,10 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  .first-load .top .brand{--arrive-delay:.02s;animation:corner-arrival .42s ease-out var(--arrive-delay) both}
  .first-load .top .menu-trigger{--arrive-delay:.10s;animation:corner-arrival .44s ease-out var(--arrive-delay) both}
  .scene-first-load .scene-kicker{animation:scene-text-in .42s ease-out .03s both}
- .scene-first-load .scene-title h1{position:relative;isolation:isolate;animation:scene-logo-in .91s linear .035s both}
- .scene-first-load .scene-title h1::before,.scene-first-load .scene-title h1::after{content:'';position:absolute;pointer-events:none;opacity:0;z-index:-1}
- .scene-first-load .scene-title h1::before{inset:-24% 4%;background:radial-gradient(ellipse,#ffe0a757 8%,#e9955d20 48%,transparent 72%);animation:wordmark-halo .95s ease-out .12s both}
- .scene-first-load .scene-title h1::after{inset:-20% 0;background:radial-gradient(circle at 3% 45%,#fff1be 0 2px,transparent 3px),radial-gradient(circle at 12% 78%,#ffc277 0 1px,transparent 2px),radial-gradient(circle at 96% 34%,#fff1be 0 2px,transparent 3px),radial-gradient(circle at 88% 76%,#ffc277 0 2px,transparent 3px);animation:wordmark-sparks .72s ease-out .21s both}
+ .scene-first-load .scene-title h1{position:relative;isolation:isolate;animation:scene-logo-in .83s cubic-bezier(.18,.75,.24,1) .045s both}
+
+
+
  .scene-first-load .scene-description{animation:scene-text-in .47s ease-out .19s both}
  .scene-first-load .boarding{animation:scene-controls-in .47s cubic-bezier(.16,.72,.22,1) .22s both}
  .scene-first-load .scene-how:first-child{animation:scene-controls-in .42s ease-out .33s both}
@@ -481,14 +481,10 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  .scene-first-load .boarding:focus-within,.scene-first-load button:focus-visible,.first-load .top button:focus-visible{animation:none}
  @keyframes corner-arrival{from{opacity:.55;transform:translateY(-7px)}to{opacity:1;transform:none}}
  @keyframes scene-logo-in{
-  0%{opacity:.1;transform:translateY(17px) scale(.78);animation-timing-function:cubic-bezier(.14,.68,.25,1)}
-  42%{opacity:1;transform:translateY(-5px) scale(1.075);animation-timing-function:ease-in-out}
-  68%{transform:translateY(2px) scale(.985);animation-timing-function:ease-out}
-  84%{transform:translateY(-1px) scale(1.009);animation-timing-function:ease-out}
-  100%{opacity:1;transform:none}
+  0%{opacity:0;transform:translateY(10px) scale(.984);clip-path:inset(0 -16% 55% -16%)}
+  42%{opacity:.86}
+  100%{opacity:1;transform:none;clip-path:inset(-20% -16% -28% -16%)}
  }
- @keyframes wordmark-halo{0%{opacity:0;transform:scale(.68,.6)}35%{opacity:.9}100%{opacity:0;transform:scale(1.25,1.5)}}
- @keyframes wordmark-sparks{0%{opacity:0;transform:scale(.83,.72)}35%{opacity:.94}100%{opacity:0;transform:scale(1.14,1.35)}}
  @keyframes scene-text-in{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
  @keyframes scene-controls-in{0%{opacity:.60;transform:translateY(10px)}70%{opacity:1;transform:translateY(-1px)}100%{opacity:1;transform:none}}
 }
@@ -511,3 +507,22 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 #rider-form .btn.primary:focus-visible { outline-color:#e9f1ff; }
 
 .score-disclosure-body{display:flow-root}
+
+/* Let the viewport and the painted San Diego sky meet through the iOS safe area. */
+:root{--sky-edge:#181533;background-color:var(--sky-edge)}
+body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
+#mesa-world{background-color:var(--sky-edge)}
+.home-view .top,.ride-view .top{top:env(safe-area-inset-top,0px)}
+.title-screen{min-height:calc(100svh - env(safe-area-inset-top,0px))}
+.home-view .top{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+@media (pointer:coarse),(max-width:720px){
+ body::after{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 32px);z-index:1;pointer-events:none;background:linear-gradient(to bottom,var(--sky-edge),transparent)}
+}
+.scene-title h1 img{filter:drop-shadow(2px 2px 0 #d3394b) drop-shadow(0 5px 0 #69182c) drop-shadow(0 8px 0 #190e1c)}
+.scene-kicker{color:#fff5f5;text-shadow:0 2px 0 #921a35}
+.title-screen .boarding .board-button{background:#fffafa;border-color:#fffafa;color:#65172b;box-shadow:0 4px 0 #951932,0 0 18px #d3374b2b}
+.title-screen .boarding .board-button:hover{background:#fff0f1}
+.title-screen .boarding .board-button:active{box-shadow:0 2px 0 #951932}
+@media(min-width:721px){
+ .home-view .top{padding-left:max(19px,env(safe-area-inset-left,0px));padding-right:max(19px,env(safe-area-inset-right,0px))}
+}
