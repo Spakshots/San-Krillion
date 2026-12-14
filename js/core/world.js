@@ -2,7 +2,7 @@
 const MesaWorld=(()=>{
 'use strict';
 const canvas=document.querySelector('#mesa-world'),c=canvas.getContext('2d',{alpha:false}),mq=matchMedia('(prefers-reduced-motion: reduce)');
-const nightArt=new Image(),dayArt=new Image();nightArt.src='./world-night.webp';dayArt.src='./world-day.webp';
+const nightArt=new Image(),dayArt=new Image();nightArt.src='./assets/art/world-night.webp';dayArt.src='./assets/art/world-day.webp';
 let w=480,h=300,distance=0,until=0,motion=null,day=0,goal=0,mode='home',mixView=1,at=0,nextTime=0,burst=null,arrivalAt=null,departureAt=null,idleWash=.05;
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
 const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')';
