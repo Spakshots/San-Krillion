@@ -558,3 +558,12 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 
 .home-view.platform-grab{cursor:grab}
 .home-view.platform-grabbing,.home-view.platform-grabbing *{cursor:grabbing;user-select:none;-webkit-user-select:none}
+
+/* Desktop uses the old, unclipped logo entrance. Only touch phones get edge masks. */
+@media not all and (pointer:coarse) and (max-width:950px){
+ .home-view .title-shade{background:linear-gradient(180deg,#120d241f 0%,#120d242d 22%,transparent 53%,transparent 71%,#120d248a 100%)}
+ @media(prefers-reduced-motion:no-preference){
+  .scene-first-load .scene-title h1{animation:laptop-title-reveal .68s cubic-bezier(.18,.75,.24,1) .045s both}
+  @keyframes laptop-title-reveal{from{opacity:.24;transform:translateY(8px) scale(.975)}to{opacity:1;transform:none}}
+ }
+}

@@ -361,13 +361,19 @@ function frame(ts){
  mixView=mq.matches?(mode==='home'?1:0):lerp(mixView,mode==='home'?1:0,.11);
  if(ts-at<(rolling||burst||arrivalAt!==null||starting||mode==='home'&&!mq.matches?20:60))return;at=ts;
  sky(ts);syncSkyEdge();
- const destH=h*lerp(.77,.60,mixView),rail=h*lerp(.78,.67,mixView),anchor=w*.50;
- const top=rail-.872*destH,mobile=compactScene();let scenery=null;
- if(mobile)paintPlatform(rail);
+ const mobile=compactScene(),rail=h*lerp(.78,.67,mixView),anchor=w*.50;
  const current=dayArt.naturalWidth&&day>.995?dayArt:nightArt.naturalWidth?nightArt:dayArt;
+ // Phone geometry is unchanged. On a laptop project the whole artwork from the
+ // viewport's top edge, pinning its ground line to the trolley track.
+ const sourceH=current.naturalHeight||450;
+ const destH=mobile?h*lerp(.77,.60,mixView):Math.max(rail/.872,w*sourceH/1080);
+ const top=rail-.872*destH;let scenery=null;
+ canvas.dataset.artTop=current.naturalWidth?String(Math.max(0,Math.round(top))):'loading';
+ if(mobile)paintPlatform(rail);
  if(current.naturalWidth){
   const aw=current.naturalWidth,ah=current.naturalHeight;
-  const softView=lerp(800,920,mixView);const view=Math.min(softView,w/Math.max(w/softView,h*.56/450));
+  const softView=lerp(800,920,mixView);
+  const view=mobile?Math.min(softView,w/Math.max(w/softView,h*.56/450)):w*ah/destH;
   const pos=clamp(distance/3500);
   const srcX=Math.round(clamp(540-view*.5+pos*(aw-1080),0,aw-view));
   function layer(img,alpha){
