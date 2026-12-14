@@ -546,20 +546,10 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 .scene-under .arrival-replay span{color:#ff9aab;margin-right:2px}
 @media(max-width:360px){.scorecard-brand{gap:8px}.scorecard-brand img{width:105px}.scene-under .arrival-replay{flex-basis:auto}}
 
-/* Fade only the last few pixels into the phone's edge colors. No image scaling. */
-@media (pointer:coarse) and (max-width:950px){
- #mesa-world{
-  --edge-fade-top:clamp(13px,calc(13px + env(safe-area-inset-top,0px) * .22),24px);
-  --edge-fade-bottom:clamp(14px,calc(14px + env(safe-area-inset-bottom,0px) * .28),24px);
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 var(--edge-fade-top),#000 calc(100% - var(--edge-fade-bottom)),transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0,#000 var(--edge-fade-top),#000 calc(100% - var(--edge-fade-bottom)),transparent 100%);
- }
-}
-
 .home-view.platform-grab{cursor:grab}
 .home-view.platform-grabbing,.home-view.platform-grabbing *{cursor:grabbing;user-select:none;-webkit-user-select:none}
 
-/* Desktop uses the old, unclipped logo entrance. Only touch phones get edge masks. */
+/* Desktop uses the old, unclipped logo entrance. */
 @media not all and (pointer:coarse) and (max-width:950px){
  .home-view .title-shade{background:linear-gradient(180deg,#120d241f 0%,#120d242d 22%,transparent 53%,transparent 71%,#120d248a 100%)}
  @media(prefers-reduced-motion:no-preference){

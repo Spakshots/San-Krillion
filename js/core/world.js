@@ -288,28 +288,27 @@ function walkerPoint(e){
  const b=canvas.getBoundingClientRect();
  return {x:(e.clientX-b.left)*w/(b.width||w),y:(e.clientY-b.top)*h/(b.height||h)};
 }
-function walkerTarget(e){
- if(mode!=='home'||e.pointerType!=='mouse'||document.querySelector('dialog[open]')||
-    e.target.closest?.('button,a,input,select,textarea,dialog'))return null;
- const pt=walkerPoint(e);
- return walkTargets.slice().reverse().find(p=>Math.abs(pt.x-p[0])<=9&&pt.y>=p[1]-21&&pt.y<=p[1]+4)||null;
+function walkerTarget(e,touch=false){
+ if(mode!=='home'||document.querySelector('dialog[open]')||
+    e.target?.closest?.('button,a,input,select,textarea,dialog'))return null;
+ const pt=walkerPoint(e),pad=touch?14:9;
+ return walkTargets.slice().reverse().find(p=>Math.abs(pt.x-p[0])<=pad&&pt.y>=p[1]-(touch?25:21)&&pt.y<=p[1]+(touch?9:4))||null;
 }
-function dragWalker(e){
- if(heldWalker&&e.pointerId===heldWalker.id){
-  if(e.buttons===0){dropWalker(e);return}
-  const pt=walkerPoint(e),now=performance.now();
-  const x=clamp(pt.x+heldWalker.dx,7,w-7),y=clamp(pt.y+heldWalker.dy,19,h-1);
-  const ms=Math.max(8,now-heldWalker.lastAt),dt=ms/1000;
-  const mix=ms>100?1:.57;
-  heldWalker.vx=lerp(heldWalker.vx,clamp((pt.x-heldWalker.px)/dt,-470,470),mix);
-  heldWalker.vy=lerp(heldWalker.vy,clamp((pt.y-heldWalker.py)/dt,-320,320),mix);
-  heldWalker.x=x;heldWalker.y=y;heldWalker.px=pt.x;heldWalker.py=pt.y;heldWalker.lastAt=now;
- }else if(!heldWalker&&e.pointerType==='mouse'){
-  document.body.classList.toggle('platform-grab',!!walkerTarget(e));
- }
+function grabWalker(p,point,id,input){
+ const pt=walkerPoint(point),[x,y,look,,direction]=p;
+ heldWalker={id,input,look,x,y,direction,dx:x-pt.x,dy:y-pt.y,px:pt.x,py:pt.y,lastAt:performance.now(),vx:0,vy:0};
+ droppedWalkers.delete(look);document.body.classList.add('platform-grabbing');
 }
-function dropWalker(e){
- if(!heldWalker||e?.pointerId!=null&&heldWalker.id!==e.pointerId)return;
+function moveWalker(point){
+ const pt=walkerPoint(point),now=performance.now();
+ const x=clamp(pt.x+heldWalker.dx,7,w-7),y=clamp(pt.y+heldWalker.dy,19,h-1);
+ const ms=Math.max(8,now-heldWalker.lastAt),dt=ms/1000,mix=ms>100?1:.57;
+ heldWalker.vx=lerp(heldWalker.vx,clamp((pt.x-heldWalker.px)/dt,-470,470),mix);
+ heldWalker.vy=lerp(heldWalker.vy,clamp((pt.y-heldWalker.py)/dt,-320,320),mix);
+ heldWalker.x=x;heldWalker.y=y;heldWalker.px=pt.x;heldWalker.py=pt.y;heldWalker.lastAt=now;
+}
+function dropWalker(id,input){
+ if(!heldWalker||id!=null&&(heldWalker.id!==id||heldWalker.input!==input))return;
  const d=heldWalker,now=performance.now();heldWalker=null;
  // An idle hold drops straight down; a fresh drag carries its velocity into flight.
  const fresh=clamp(1-(now-d.lastAt-32)/155);
@@ -321,18 +320,41 @@ function dropWalker(e){
  });
  document.body.classList.remove('platform-grabbing','platform-grab');
 }
+
 addEventListener('pointerdown',e=>{
- if(e.button!==0||heldWalker)return;
+ if(e.pointerType!=='mouse'||e.button!==0||heldWalker)return;
  const p=walkerTarget(e);if(!p)return;
- const pt=walkerPoint(e);
- const [x,y,look,,direction]=p;
- heldWalker={id:e.pointerId,look,x,y,direction,dx:x-pt.x,dy:y-pt.y,px:pt.x,py:pt.y,lastAt:performance.now(),vx:0,vy:0};
- droppedWalkers.delete(look);document.body.classList.add('platform-grabbing');
+ grabWalker(p,e,e.pointerId,'mouse');
  try{e.target.setPointerCapture?.(e.pointerId)}catch{}
  if(e.cancelable)e.preventDefault();
 },true);
-addEventListener('pointermove',dragWalker,{passive:true,capture:true});
-addEventListener('pointerup',dropWalker,true);addEventListener('pointercancel',dropWalker,true);addEventListener('lostpointercapture',dropWalker,true);addEventListener('blur',()=>dropWalker());
+addEventListener('pointermove',e=>{
+ if(heldWalker?.input==='mouse'&&e.pointerId===heldWalker.id){
+  if(e.buttons===0)dropWalker(e.pointerId,'mouse');else moveWalker(e);
+ }else if(!heldWalker&&e.pointerType==='mouse')document.body.classList.toggle('platform-grab',!!walkerTarget(e));
+},{passive:true,capture:true});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,e=>dropWalker(e.pointerId,'mouse'),true);
+addEventListener('blur',()=>dropWalker());
+// Only capture a finger that starts on a walker. Empty-space pulls still go
+// to the home screen's normal squeeze gesture, and controls keep their taps.
+const stopWalkerTouch=e=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()};
+addEventListener('touchstart',e=>{
+ if(e.touches.length!==1){if(heldWalker?.input==='touch')dropWalker();return}
+ if(heldWalker)return;
+ const t=e.changedTouches[0];if(!t)return;
+ const p=walkerTarget({clientX:t.clientX,clientY:t.clientY,target:e.target},true);if(!p)return;
+ grabWalker(p,t,t.identifier,'touch');stopWalkerTouch(e);
+},{capture:true,passive:false});
+addEventListener('touchmove',e=>{
+ if(heldWalker?.input!=='touch')return;
+ const t=Array.from(e.touches).find(t=>t.identifier===heldWalker.id);if(!t)return;
+ moveWalker(t);stopWalkerTouch(e);
+},{capture:true,passive:false});
+for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{
+ if(heldWalker?.input!=='touch')return;
+ const t=Array.from(e.changedTouches).find(t=>t.identifier===heldWalker.id);if(!t)return;
+ dropWalker(t.identifier,'touch');stopWalkerTouch(e);
+},{capture:true,passive:false});
 const platformGravity=790;
 function thrownX(d,time,min,max){
  let x=clamp(d.x,min,max),vx=d.vx;
@@ -445,19 +467,7 @@ function frame(ts){
   function layer(img,alpha){
    if(!img.naturalWidth||alpha<=0)return;
    c.globalAlpha=alpha;
-   const project=(start,end,opacity)=>{
-    c.globalAlpha=alpha*opacity;
-    c.drawImage(img.source||img,srcX,start,view,end-start,0,top+destH*start/ah,w,destH*(end-start)/ah);
-   };
-   if(mobile){
-    // Identical projection throughout: only the outside rows fade into the surrounding sky and paving.
-    const seam=18,steps=6;
-    project(seam,ah-seam,1);
-    for(let i=0;i<steps;i++){
-     const a=i*seam/steps,b=(i+1)*seam/steps,k=smooth((i+.5)/steps);
-     project(a,b,k);project(ah-b,ah-a,k);
-    }
-   }else c.drawImage(img.source||img,srcX,0,view,ah,0,Math.round(top),w,Math.ceil(destH));
+   c.drawImage(img.source||img,srcX,0,view,ah,0,Math.round(top),w,Math.ceil(destH));
    c.globalAlpha=1
   }
   layer(current,1);
