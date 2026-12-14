@@ -538,3 +538,22 @@ body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
 
 .scene-under:has(.arrival-replay){flex-wrap:wrap;row-gap:4px}
 .arrival-replay[disabled]{opacity:.6}
+
+/* A damped pull on the title, without handing the gesture to Safari's refresh action. */
+@media (pointer:coarse){
+ html:has(body.home-view),body.home-view{overscroll-behavior-y:none}
+ .home-view #mesa-world{transform-origin:50% 100%;transform:scaleY(calc(1 - var(--phone-squeeze,0)));transition:transform 420ms cubic-bezier(.23,.82,.30,1),filter 420ms ease-out}
+ .home-view.phone-pulling #mesa-world{transition:none}
+}
+@media (prefers-reduced-motion:reduce){.home-view #mesa-world{transform:none;transition:none}}
+
+/* Same white wordmark, scarlet depth, and platform controls on both ends of the ride. */
+.scorecard-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 9px;margin:0 0 12px;border-bottom:1px solid #ce465b61}
+.scorecard-brand img{display:block;width:clamp(105px,34%,142px);height:auto;filter:drop-shadow(1px 2px 0 #a42139)}
+.scorecard-brand .simple-route{text-align:right;color:#f1b4be;line-height:1.16;font:650 clamp(10px,2.45vw,12px)/1.16 var(--screen-type);margin:0}
+.ride-results .simple-score h1{color:#fffafa;text-shadow:0 2px 0 #701b32}
+.ride-results .simple-actions .btn{border-color:#9e4d60;background:#21141d;color:#fff5f5;font-family:var(--scene-mono)}
+.ride-results .simple-actions .btn.primary{color:#65172b;background:#fffafa;border-color:#fffafa;box-shadow:0 2px 0 #951932}
+.ride-results .simple-actions .btn.primary:hover{background:#fff0f1}
+.scene-under .arrival-replay span{color:#ff9aab;margin-right:2px}
+@media(max-width:360px){.scorecard-brand{gap:8px}.scorecard-brand img{width:105px}.scene-under .arrival-replay{flex-basis:auto}}

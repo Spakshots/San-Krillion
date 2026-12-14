@@ -30,7 +30,7 @@ function home(focus=true){
  <div class="title-shade" aria-hidden="true"></div>
  <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1><span class="visually-hidden">San Krillion</span><img src="./assets/art/title.svg?v=scarlet-white" alt="" width="852" height="84"></h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
  <div class="scene-bottom"><form id="board-form" class="boarding"><button class="board-button${ready?' board-ready':''}" type="submit">${done?'View today’s score':pending?'Resume daily':'Begin Ride'}</button></form>
- <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button></div>
+ <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button><button class="scene-how arrival-replay" id="hear-trolley" type="button" aria-label="Hear trolley: replay the arrival with sound"><span aria-hidden="true">♪</span> Hear trolley</button></div>
  <p class="scene-credits" id="rollover" data-day="${d}">New route at midnight Pacific.</p></div></section>`,'play',focus,true);
  if(intro){
   const view=$('.scene-first-load');document.body.classList.add('first-load');
@@ -41,26 +41,19 @@ function home(focus=true){
    setTimeout(()=>unlock.abort(),1600);
    MesaSfx.arm();
   }
-  function arrival(){
-   if(!view?.isConnected||!prefs.sound||dialog.open)return;
-   if(MesaSfx.play('arrive'))return;
-   // iOS may decline a first-load chime until the player taps. Do not hold up the game.
-   if(view.querySelector('.arrival-replay'))return;
-   const button=document.createElement('button');
-   button.className='scene-how arrival-replay';button.type='button';button.textContent='Hear trolley';
-   button.setAttribute('aria-label','Replay trolley arrival with sound');
-   button.addEventListener('click',()=>{
-    if(!prefs.sound)return;
-    MesaSfx.arm();button.disabled=true;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)MesaSfx.play('arrive');
-    else MesaWorld.arrive(arrival);
-    setTimeout(()=>{button.disabled=false},1600);
-   });
-   view.querySelector('.scene-under')?.append(button);
-  }
-  MesaWorld.arrive(arrival);
+  MesaWorld.arrive(()=>{if(view?.isConnected&&prefs.sound&&!dialog.open)MesaSfx.play('arrive')});
   setTimeout(()=>{view?.classList.remove('scene-first-load');document.body.classList.remove('first-load')},1050);
  }
+ $('#hear-trolley').addEventListener('click',e=>{
+  const button=e.currentTarget;
+  // Arm synchronously on the trusted click; replay only the arrival sound, even if other cues are muted.
+  MesaSfx.arm();
+  button.disabled=true;
+  const playBell=()=>{if(button.isConnected&&!dialog.open)MesaSfx.play('arrive')};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)setTimeout(playBell,60);
+  else MesaWorld.arrive(playBell);
+  setTimeout(()=>{button.disabled=false},1610);
+ });
  $('#board-form').addEventListener('submit',e=>{e.preventDefault();e.currentTarget.querySelector('.board-button')?.classList.remove('board-ready');start('daily')});homeClock();flushScores()
 }
 function practicePack(requested){
@@ -81,7 +74,7 @@ function start(mode,day=today(),pick){
  if(mode!=='replay'&&!(mode==='daily'&&db.results[day])&&!validRider(prefs.rider||'')){
   editRider(()=>start(mode,day,pick));return
  }
- if(prefs.sound)MesaSfx.arm();stop();if(mode==='daily'&&db.results[day]){result={...db.results[day],tiered:!!db.results[day].tiered,mode,day};showResults();return}
+ if(prefs.sound)MesaSfx.arm();stop();if(mode==='daily'&&db.results[day]){chime('advance');result={...db.results[day],tiered:!!db.results[day].tiered,mode,day};showResults();return}
  if(mode==='daily'&&db.pending?.day===day){state=db.pending;if(!state.routeIds)state.routeIds=state.day<DEPTH_DAY?M.route(bankFor(state),state.seed).map(q=>q.id):dailyQuestionIds(state.day,bankFor(state));if(!state.tiered){state.rows=state.rows.map(row=>row.points?{...row,points:M.rarity(row.points).points,examplePoints:M.rarity(row.examplePoints).points}:row);state.tiered=true;persist()}if(state.inTransit){nextRound();return}if(state.idx>=7){finish();return}MesaWorld.to(M.distance(state.rows));renderRound();return}
  state={mode,day,edition:mode==='practice'?SAN_RARITY_PRACTICE:undefined,rarityEdition:mode!=='practice'&&day>=SAN_RARITY_START?2:undefined,seed:mode==='practice'?String(Date.now()):day,idx:0,rows:[],deadline:null,reveal:false,inTransit:false,tiered:true};
  if(mode==='practice'){state.pack=practicePack(pick);const round=livePracticeRoute(state.pack);state.edition=round.edition;state.routeIds=round.ids}
@@ -362,11 +355,12 @@ function showResults(){
  stop();const r=result,n=M.score(r.rows),z=M.distance(r.rows);
  const stamp=r.mode==='daily'?'Route #'+M.number(r.day):r.mode==='archive'?'Archive #'+M.number(r.day):r.mode==='replay'?'Daily replay':Number.isInteger(r.pack)?(r.timedPractice?'Practice #':'Untimed practice #')+(r.pack+1):'Practice';
  MesaWorld.to(z);mount(ride(`<div class="result-inner run-shell"><article class="run-ticket simple-ticket" aria-labelledby="run-title">
-  <header class="simple-score"><div><div class="simple-route">${stamp}</div><h1 id="run-title">${n}<span> pts</span></h1></div>
+  <div class="scorecard-brand"><img src="./assets/art/title.svg?v=scarlet-white" alt="San Krillion" width="142" height="14"><span class="simple-route">${stamp}</span></div>
+  <header class="simple-score"><div><h1 id="run-title">${n}<span> pts</span></h1></div>
   ${roundKey(r)?'<div class="simple-standing" id="compare-result" role="status"></div>':''}</header>
   ${roundKey(r)?'<details class="leaderboard" id="leaderboard"><summary>Leaderboard</summary><div class="score-disclosure-body"><p class="leaderboard-note" id="leaderboard-note">Loading this round…</p><ol id="leaderboard-scores"></ol></div></details>':''}
   ${routeLog(r)}
-  <footer class="simple-actions">${r.mode==='practice'?`<button class="btn primary" data-go="practice"${Number.isInteger(r.pack)?` data-day="${(r.pack+1)%PRACTICE_PACKS.length}"`:''}>Next practice</button>`:r.mode==='daily'?'<button class="btn" data-go="share">Copy scorecard</button>':''}<button class="btn quiet" data-go="home">Back to campus</button></footer>
+  <footer class="simple-actions">${r.mode==='practice'?`<button class="btn primary" data-go="practice"${Number.isInteger(r.pack)?` data-day="${(r.pack+1)%PRACTICE_PACKS.length}"`:''}>Next practice</button>`:r.mode==='daily'?'<button class="btn" data-go="share">Copy scorecard</button>':''}<button class="btn ${r.mode==='practice'?'quiet':'primary quiet'}" data-go="home">Back to campus</button></footer>
  </article></div>`,'ride-results',z),r.mode==='archive'?'archive':'play');
  const prepareStop=details=>{const row=r.rows[Number(details.dataset.stop)];mountAnswerExplorer(details,forQuestion(r,row?.id))};
  for(const details of main.querySelectorAll('.stop-entry'))details.addEventListener('toggle',()=>{if(details.open)prepareStop(details)});
@@ -497,5 +491,34 @@ document.addEventListener('keydown',e=>{
 },true);
 addEventListener('online',()=>{flushScores();if(result&&$('#compare-result'))renderComparison(result,M.score(result.rows))});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&timer)tick()});
+// Rubber-band only the idle title on touch screens. The document never reaches pull-to-refresh.
+function installTitlePull(){
+ let pull=null;
+ const root=document.documentElement,body=document.body;
+ const enabled=()=>body.classList.contains('home-view')&&!dialog.open&&
+   matchMedia('(pointer:coarse)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reset=()=>{pull=null;body.classList.remove('phone-pulling');root.style.removeProperty('--phone-squeeze')};
+ document.addEventListener('touchstart',e=>{
+  if(!enabled()||window.scrollY>1||e.touches.length!==1||e.target.closest?.('button,a,input,select,textarea,dialog'))return;
+  const touch=e.touches[0];pull={id:touch.identifier,x:touch.clientX,y:touch.clientY,active:false};
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  if(!pull)return;
+  if(!enabled()||e.touches.length!==1){reset();return}
+  const t=e.touches[0];if(t.identifier!==pull.id){reset();return}
+  const dy=t.clientY-pull.y,dx=t.clientX-pull.x;
+  if(!pull.active){
+   if(dy< -5||Math.abs(dx)>Math.max(9,dy)){reset();return}
+   if(dy<6)return;
+   pull.active=true;body.classList.add('phone-pulling');
+  }
+  if(e.cancelable)e.preventDefault();
+  root.style.setProperty('--phone-squeeze',String(.095*(1-Math.exp(-Math.max(0,dy)/125))));
+ },{passive:false});
+ document.addEventListener('touchend',reset,{passive:true});
+ document.addEventListener('touchcancel',reset,{passive:true});
+ window.addEventListener('blur',reset);
+}
+installTitlePull();
 home(false);setInterval(homeClock,1000);
 })();
