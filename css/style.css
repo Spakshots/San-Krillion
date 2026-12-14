@@ -597,3 +597,12 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 /* Scorecard disclosures stay interactive without directional markers. */
 .simple-ticket summary{list-style:none}
 .simple-ticket summary::-webkit-details-marker{display:none}
+
+/* A phone pull reveals the same daytime color as the top canvas pixels. */
+@media (pointer:coarse) and (max-width:950px){
+ html[data-daylight="Day"]:has(body.home-view),
+ html[data-daylight="Day"] body.home-view{
+  background-color:var(--sky-edge,#128ee0);
+  background-image:none;
+ }
+}

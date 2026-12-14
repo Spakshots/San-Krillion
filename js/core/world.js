@@ -19,15 +19,45 @@ function currentPlate(){
   const plain=loadPlate(plates.Sunset);
   return plain.naturalWidth?plain:pendingPlate;
  }
- if(atlases.has(phase))return atlases.get(phase);
  if(!base.naturalWidth)return pendingPlate;
  const join=loadPlate(phase==='Day'?'route-join-day.webp':'route-join-sunset.webp');
- if(!join.naturalWidth)return base;
+ const cached=atlases.get(phase);
+ if(cached&&(cached.joined||!join.naturalWidth))return cached;
+ if(!join.naturalWidth&&phase==='Sunset')return base;
  const scene=document.createElement('canvas');scene.width=base.naturalWidth;scene.height=base.naturalHeight;
- const paint=scene.getContext('2d');paint.drawImage(base,0,0);paint.drawImage(join,1216,0);
- const plate={source:scene,naturalWidth:scene.width,naturalHeight:scene.height};
+ const paint=scene.getContext('2d');paint.drawImage(base,0,0);
+ if(join.naturalWidth)paint.drawImage(join,1216,0);
+ if(phase==='Day')liftDaySky(paint,scene.width,scene.height);
+ const plate={source:scene,naturalWidth:scene.width,naturalHeight:scene.height,joined:!!join.naturalWidth};
  atlases.set(phase,plate);
  return plate;
+}
+// Keep the painted landmarks, but let one continuous sky show through the
+// daytime panorama. Key only cool sky colors above the local roof/horizon;
+// the warm stucco and the darker palms are foreground, not a sky overlay.
+const DAY_HORIZON=[[0,181],[450,181],[710,181],[1210,178],[1380,227],[1570,233],[1760,221],[1850,298],[1990,324],[2080,205],[2250,178],[2380,154],[2630,202],[2750,209],[2940,230],[3060,268],[3392,268]];
+function liftDaySky(paint,width,height){
+ const cap=Math.min(height,326),frame=paint.getImageData(0,0,width,cap),p=frame.data;
+ let seg=0;
+ for(let x=0;x<width;x++){
+  while(seg<DAY_HORIZON.length-2&&x>DAY_HORIZON[seg+1][0])seg++;
+  const [a,lo]=DAY_HORIZON[seg],[b,hi]=DAY_HORIZON[seg+1];
+  const yMax=lo+(hi-lo)*(x-a)/(b-a);
+  for(let y=0;y<Math.min(cap,yMax);y++){
+   // The foreground's curved stucco roofs and balcony contain pale blue
+   // highlights too. Preserve them, even when their colors resemble sky.
+   if((x>=374&&x<=705&&y>=128)||(x>=470&&x<=618&&y>=112))continue;
+   const i=4*(y*width+x),r=p[i],g=p[i+1],b=p[i+2];
+   // A soft key avoids outlining anti-aliased leaves and cloud wisps.
+   const blue=smooth((b-r-10)/20)*smooth((b-g-4)/17)*smooth((g-93)/28)*smooth((g-r+4)/14);
+   const cloud=smooth((b-r+19)/7)*smooth((b-g+12)/8)*smooth((g-158)/32)*smooth((g-r+13)/6);
+   const skyOnly=y<171&&((x<374)||(x>705&&x<1150));
+   const whiteWisp=skyOnly?smooth((Math.min(r,g,b)-162)/30)*smooth((b-r+28)/11):0;
+   const edge=smooth((yMax+8-y)/13);
+   p[i+3]=Math.round(255*(1-Math.max(blue,cloud,whiteWisp)*edge));
+  }
+ }
+ paint.putImageData(frame,0,0);
 }
 function sceneTime(now){
  const sun=Mesa.sunAngle(now),falling=Mesa.sunAngle(new Date(+now+360000))<sun;
@@ -112,7 +142,10 @@ const themeMeta=document.querySelector('meta[name="theme-color"]');
 let edgeColor='',groundEdgeColor='';
 function skyRGB(p){
  const horizon=smooth(p/.58);
- if(phase==='Day')return [78+104*p,142+68*p,198+38*p];
+ if(phase==='Day'){
+  const horizon=smooth(p/.68);
+  return [18+91*horizon,142+63*horizon,224+25*horizon];
+ }
  if(phase==='Sunset')return [105+150*horizon,58+100*horizon,122+23*horizon];
  return [10+26*horizon,18+34*horizon,41+50*horizon];
 }
@@ -171,11 +204,28 @@ function paintPlatform(rail){
   }
  }
 }
+function dayCloudX(t,i,parallax){
+ const span=w+248;
+ return inRange(w*(.12+i*.235)+104+t*(5.4+i*.56)-parallax*(.026+i*.010),span)-104;
+}
+function paintDayClouds(t){
+ for(let i=0;i<5;i++){
+  const x=dayCloudX(t,i,distance),y=h*(.055+i*.053),s=(.88+(i%3)*.27)*(w<340?1:1.45);
+  const path=SKY_CLOUDS[i%3];
+  c.globalAlpha=.52-(i%3)*.055;
+  poly(path.map(([u,v])=>[x+u*s,y+v*s]),'#e8f6ff');
+  c.globalAlpha=.36;
+  poly(path.map(([u,v])=>[x+5+u*s*.79,y+v*s*.69]),'#fffaf0');
+  c.globalAlpha=.19;
+  box(x+5*s,y+13*s,27*s,1.4*s,'#d2eaff');
+ }
+ c.globalAlpha=1;
+}
 function skylineMotion(t){
  const reduce=mq.matches, weatherLight=Math.max(day,dusk*.90);
  if(weatherLight>.24){
   const a=(weatherLight-.20)*.49;
-  for(let i=0;i<3;i++){
+  if(phase!=='Day')for(let i=0;i<3;i++){
    const speed=2.8+i*.63,span=w+160,x=inRange(w*(.17+i*.38)+52+t*speed-distance*(.032+i*.018),span)-74;
    const y=h*(.105+i*.060)+(reduce?0:Math.sin(t*.31+i)*1.8),s=1.18+i*.22;
    c.globalAlpha=a*(i===1?.67:1);poly(SKY_CLOUDS[i].map(([u,v])=>[x+u*s,y+v*s]),color([255,246,223],[255,173,155],dusk));
@@ -548,6 +598,7 @@ function frame(ts){
   dusk=phase==='Sunset'?1:0;
   nextTime=ts+15000;
   canvas.dataset.daylight=phase;
+  document.documentElement.dataset.daylight=phase;
  }
  if(motion){const t=clamp((ts-motion.start)/motion.ms);distance=lerp(motion.from,motion.to,t*t*(3-2*t));if(t>=1){distance=motion.to;motion=null}}
  let departing=departureAt!==null?(ts-departureAt)/700:1;
@@ -560,6 +611,7 @@ function frame(ts){
  mixView=mq.matches?(mode==='home'?1:0):lerp(mixView,mode==='home'?1:0,.11);
  if(ts-at<(rolling||burst||arrivalAt!==null||starting||mode==='home'&&!mq.matches?20:60))return;at=ts;
  sky(ts);syncSkyEdge();
+ if(phase==='Day')paintDayClouds(mq.matches?0:ts/1000);
  const mobile=compactScene(),rail=h*lerp(.78,.67,mixView),anchor=w*.50;
  const current=currentPlate();
  // Phone geometry is unchanged. On a laptop project the whole artwork from the
