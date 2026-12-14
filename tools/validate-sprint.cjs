@@ -65,7 +65,7 @@ const counts={days:data.length,prompts:seen.size,entriesAcrossPrompts:entries,di
 console.log(JSON.stringify(counts));
 if(process.argv[2]){
  const tierSystem=[['Plankton',10],['Too Clever',15],['Schooler',30],['Rare',60],['Deep Cut',85],['One in a Krillion',100]].map(([label,points])=>({label,points}));
- const routes=data.map(d=>({...d,questions:d.questions.map(q=>({id:q.id,tag:q.tag,prompt:q.q,hint:q.note,sourceUrls:[q.src,...q.extraSources],answers:q.a.map(a=>({name:a.names[0],aliases:a.names.slice(1),points:a.points,tier:a.rarity,...(a.note?{note:a.note}:{}),...(a.source?{source:a.source}:{}),...(a.rarityBasis?{rarityBasis:a.rarityBasis}:{})}))}))}));
+ const routes=data.map(d=>({...d,questions:d.questions.map(q=>({id:q.id,tag:q.tag,prompt:q.q,hint:q.note,sourceUrls:[q.src,...q.extraSources],answers:q.a.map(a=>({name:a.names[0],aliases:a.names.slice(1),points:a.points,tier:a.rarity,...(a.tags?{tags:a.tags}:{}),...(a.note?{note:a.note}:{}),...(a.source?{source:a.source}:{}),...(a.rarityBasis?{rarityBasis:a.rarityBasis}:{})}))}))}));
  const meta={timeZone:'America/Los_Angeles',stats:counts,scope:'Public source snapshots and dated catalogs or rosters. Alias counts exclude spelling variants handled by universal normalization. Published results do not collect the answer guesses needed for empirical rarity; labels are editorial. Repeated answers across different questions are intentional.',tierSystem,routes};
  fs.writeFileSync(process.argv[2],JSON.stringify(meta,null,2)+'\n');
 }
