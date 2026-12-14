@@ -426,7 +426,7 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  background:linear-gradient(150deg,#ff8c9a29 0%,#9e3a4f13 30%,#2512190a 66%,#aa40552b 100%),var(--paper);
  -webkit-backdrop-filter:blur(18px) saturate(135%) brightness(.80);
  backdrop-filter:blur(18px) saturate(135%) brightness(.80);
- border:1px solid #d74a60b8;border-top-color:#fa788ebf;border-radius:16px;
+ border:1px solid #fff;border-radius:16px;
  box-shadow:0 3px 6px #10050a52,0 17px 42px #0803089e,inset 0 1px 1px #ffb4bf35,inset 0 -1px 1px #b8354c2b;
 }
 @supports not (backdrop-filter:blur(1px)){.ride-results .simple-ticket{--paper:#1b0f16eb}}
