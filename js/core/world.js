@@ -167,7 +167,7 @@ function syncSkyEdge(){
   document.documentElement.style.setProperty('--sky-edge',value);
   themeMeta?.setAttribute('content',value);
  }
- const ground=platformRGB(1).map((v,i)=>Math.round(lerp(v,[20,14,30][i],.24)));
+ const ground=platformRGB(1).map((v,i)=>Math.round(lerp(v,[20,14,30][i],mode==='home'?0:.24)));
  const low='#'+ground.map(n=>n.toString(16).padStart(2,'0')).join('');
  if(low!==groundEdgeColor){
   groundEdgeColor=low;

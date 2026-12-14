@@ -606,3 +606,13 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
   background-image:none;
  }
 }
+
+/* Paint the actual bottom safe area with the platform, independent of the sky.
+   Keep the draggable world and all controls above this decorative edge. */
+.mobile-ground-edge{display:none}
+@media (pointer:coarse) and (max-width:950px){
+ .home-view .mobile-ground-edge{
+  display:block;position:fixed;inset:auto 0 0;z-index:1;pointer-events:none;
+  height:max(1px,env(safe-area-inset-bottom,0px));background:var(--platform-edge,#382738)
+ }
+}

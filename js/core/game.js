@@ -120,6 +120,8 @@ function ride(body,cls='',z=0){
  <div class="ride-shade" aria-hidden="true"></div><div class="scanlines" aria-hidden="true"></div>
  ${body}</section>`
 }
+// Score against accepted input; display the matched database name.
+const answerLabel=row=>row.answer||row.guess||'Answer accepted';
 function renderRound(focusInput=false){
  stop();suggestions=[];suggestionKey="";chosenSuggestion=0;const q=current(),s=state;if(!q)return finish();const r=s.rows[s.idx], z=M.distance(s.rows),willWait=s.reveal&&MesaWorld.isMoving(), modeName=s.mode==='daily'?'Daily route':s.mode==='archive'?'Archive route':s.mode==='replay'?'Daily replay':'Practice route', band=questionTier(q,r?.points||0);
  const prompt=`<section class="prompt-card" aria-labelledby="question">
@@ -133,7 +135,7 @@ function renderRound(focusInput=false){
  const reveal=r?`<div class="reveal ${r.points?'scored':'short-stop'}" style="--band:${band.color}" data-tier="${band.name}">
  <div class="ticket-hero">${popPixels(r.points)}${r.points===100?'<span class="gold-rings" aria-hidden="true"><i></i><i></i></span><span class="gold-sweep" aria-hidden="true"></span>':''}<div class="tier-icon">${MesaEmblems.icon(r.points)}</div>
  <h2 class="tier-title">${r.points===100&&!q.sprint?'1 in San Krillion':band.name}</h2>
- <p class="guess-reveal">${r.points?'“'+html(r.guess||r.answer)+'”':r.reason==='time'?'Time’s up':'Stop skipped'}</p>
+ <p class="guess-reveal">${r.points?'“'+html(answerLabel(r))+'”':r.reason==='time'?'Time’s up':'Stop skipped'}</p>
  <p class="score-lift"><span class="visually-hidden">+${r.points} points, ${M.rideDistance(r.points)} meters</span><span class="bigpoints" aria-hidden="true">+<b class="stamp-numeric">${r.points}</b> PTS</span><span class="gain" aria-hidden="true">${r.points?'+'+M.rideDistance(r.points)+' m':'0 m'}</span></p>
  <p class="tier-comment">${MesaEmblems.copy(r.points)}</p></div>
  <div class="buttons"><button class="btn primary" id="advance" data-go="advance" data-label="${s.idx===6?'See final ticket':'Next question'}" ${willWait?'data-waiting disabled':''}>${willWait?'Rolling…':s.idx===6?'See final ticket':'Next question'}</button></div></div>`:'';
@@ -279,7 +281,7 @@ function routeLog(r){
  return `<ol class="simple-log" aria-label="Ranks by question">${r.rows.map((row,i)=>{
   const q=questions.find(q=>q.id===row.id),band=questionTier(q,row.points),place=q?.tag||'Campus trivia';
   const why=row.points?band.name:row.reason==='time'?'Timed out':'Skipped';
-  const picked=row.points?(row.guess||row.answer||'Answer accepted'):row.reason==='time'?'Time expired':'No answer';
+  const picked=row.points?answerLabel(row):row.reason==='time'?'Time expired':'No answer';
   return `<li style="--ink:${row.points?band.color:'#a5afc2'}">
    <details class="stop-entry" name="answer-stops" data-stop="${i}">
     <summary class="stop-summary"><span class="simple-log-number">${i+1}</span>
