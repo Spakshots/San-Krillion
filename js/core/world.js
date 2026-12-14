@@ -2,7 +2,7 @@
 const MesaWorld=(()=>{
 'use strict';
 const canvas=document.querySelector('#mesa-world'),c=canvas.getContext('2d',{alpha:false}),mq=matchMedia('(prefers-reduced-motion: reduce)');
-const plates={Day:'world-day-clean.webp',Sunset:'world-night-clean.webp',Night:'world-night-clean.webp'};
+const plates={Day:'world-day-clean.webp',Sunset:'world-night-clean.webp',Night:'world-night-composed.webp'};
 const sceneImages=new Map(),atlases=new Map();
 let phase='Night';
 const pendingPlate={naturalWidth:0,naturalHeight:0};
@@ -11,19 +11,22 @@ function loadPlate(file){
  return sceneImages.get(file);
 }
 function currentPlate(){
- const mobileSky=phase==='Night'&&compactScene();
- const key=mobileSky?'Night:phone':phase;
- if(atlases.has(key))return atlases.get(key);
  const base=loadPlate(plates[phase]);
+ // The night plate includes its sky mask and route seam. A partially loaded
+ // mask can no longer paint over an unready landmark on either viewport.
+ if(phase==='Night'){
+  if(base.naturalWidth)return base;
+  const plain=loadPlate(plates.Sunset);
+  return plain.naturalWidth?plain:pendingPlate;
+ }
+ if(atlases.has(phase))return atlases.get(phase);
+ if(!base.naturalWidth)return pendingPlate;
  const join=loadPlate(phase==='Day'?'route-join-day.webp':'route-join-sunset.webp');
- const sky=mobileSky?loadPlate('night-sky-wall-light.webp'):null;
- if(!base.naturalWidth||!join.naturalWidth||sky&&!sky.naturalWidth)return pendingPlate;
+ if(!join.naturalWidth)return base;
  const scene=document.createElement('canvas');scene.width=base.naturalWidth;scene.height=base.naturalHeight;
  const paint=scene.getContext('2d');paint.drawImage(base,0,0);paint.drawImage(join,1216,0);
- // Preserve the original desktop atlas; its wider crop exposes artifacts in the phone sky treatment.
- if(sky)paint.drawImage(sky,0,0);
  const plate={source:scene,naturalWidth:scene.width,naturalHeight:scene.height};
- atlases.set(key,plate);
+ atlases.set(phase,plate);
  return plate;
 }
 function sceneTime(now){

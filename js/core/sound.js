@@ -104,22 +104,25 @@ function play(kind,points=0){
     tone(231,.233,.040,.41,'sine',106);tone(403,.254,.018,.34,'sine',179);
     document.documentElement.dataset.bellSource='tuned';
    }else if(kind==='door-slide'){
-    // Brief pneumatic exhaust: quick pressure release, then a falling hiss.
-    const length=.19,t=now;
+    // Soft airlock release, with a rounded onset and no sharp mechanical transient.
+    const length=.22,t=now;
     if(!brushBuffer){
      brushBuffer=audio.createBuffer(1,Math.round(audio.sampleRate*length),audio.sampleRate);
      const sample=brushBuffer.getChannelData(0);
+     let airflow=0;
      for(let i=0;i<sample.length;i++){
       const s=i/audio.sampleRate;
-      const envelope=(1-Math.exp(-s/.0026))*Math.exp(-s/.047)*Math.min(1,(length-s)/.025);
-      sample[i]=(Math.random()*2-1)*envelope;
+      const edge=Math.min(1,s/.021);
+      const envelope=edge*edge*(3-2*edge)*Math.exp(-s/.077)*Math.min(1,(length-s)/.045);
+      airflow+=.26*((Math.random()*2-1)-airflow);
+      sample[i]=airflow*envelope;
      }
     }
     const brush=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain();
-    brush.buffer=brushBuffer;filter.type='bandpass';filter.Q.value=.74;
-    filter.frequency.setValueAtTime(3200,t);filter.frequency.exponentialRampToValueAtTime(1900,t+.042);
-    filter.frequency.exponentialRampToValueAtTime(1020,t+length);
-    level.gain.value=.085;
+    brush.buffer=brushBuffer;filter.type='bandpass';filter.Q.value=.60;
+    filter.frequency.setValueAtTime(1650,t);filter.frequency.exponentialRampToValueAtTime(1160,t+.075);
+    filter.frequency.exponentialRampToValueAtTime(720,t+length);
+    level.gain.value=.073;
     brush.connect(filter).connect(level).connect(master);brush.start(t);end=Math.max(end,length+.04);
    }else if(kind==='advance'){
     tone(428,0,.037,.065,'sine',307);
