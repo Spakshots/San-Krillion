@@ -99,9 +99,7 @@ function home(focus=true){
  <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1 class="selectable-wordmark">San Krillion</h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
  <div class="scene-bottom"><form id="board-form" class="boarding"><button class="board-button${ready?' board-ready':''}" type="submit">${done?'View today’s score':pending?'Resume daily':'Begin Ride'}</button></form>
  <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button><button class="scene-how arrival-replay" id="hear-trolley" type="button" aria-label="Hear trolley: replay the arrival with sound"><span aria-hidden="true">♪</span> Hear trolley</button></div>
- ${d==='2026-12-14'?'<div class="scene-under"><button class="scene-how" id="chapter-bonus" type="button">Bonus: Sorority roll call</button></div>':''}
  <p class="scene-credits" id="rollover" data-day="${d}">New route at midnight Pacific.</p></div></section>`,'play',focus,true);
- $('#chapter-bonus')?.addEventListener('click',showChapterBonus);
  if(intro)revealFirstArrival($('.title-screen'));
  $('#hear-trolley').addEventListener('click',e=>{
   const button=e.currentTarget;
@@ -114,25 +112,6 @@ function home(focus=true){
   setTimeout(()=>{button.disabled=false},1610);
  });
  $('#board-form').addEventListener('submit',e=>{e.preventDefault();e.currentTarget.querySelector('.board-button')?.classList.remove('board-ready');start('daily')});homeClock();flushScores()
-}
-function showChapterBonus(){
- const q=SAN_TODAY_CHAPTER_BONUS;
- chime('advance');
- info('Sorority roll call',`<p>${html(q.question)}</p><p>${html(q.note)} This bonus doesn’t change your daily score.</p>
- <form id="chapter-bonus-form" class="rider-form"><label for="chapter-bonus-answer">Your answer</label>
- <input id="chapter-bonus-answer" maxlength="100" autocomplete="off" required>
- <button class="btn primary" type="submit">Check answer</button></form>
- <p id="chapter-bonus-status" role="status"></p><p><a href="${html(q.sources[0])}" target="_blank" rel="noopener noreferrer">Public board announcement</a></p>`);
- const form=$('#chapter-bonus-form'),input=$('#chapter-bonus-answer'),status=$('#chapter-bonus-status');
- input.focus();
- form.addEventListener('submit',ev=>{
-  ev.preventDefault();
-  const n=M.norm(input.value);
-  const a=q.answers.find(row=>row.names.some(name=>M.norm(name)===n));
-  status.textContent=a?`Correct: ${a.names[0]} · ${a.note}.`:'Not on this board. Try another name.';
-  if(a)chime('advance');
-  else {input.focus();input.setSelectionRange(input.value.length,input.value.length)}
- });
 }
 function practicePack(requested){
  const size=PRACTICE_PACKS.length;
