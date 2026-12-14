@@ -31,7 +31,7 @@ function bellSamples(sampleRate){
  if(peak>0)for(let i=0;i<data.length;i++)data[i]*=.64/peak;
  return data
 }
-const arrivalTail=1.02,arrivalPitch=523.2511; // C5: a bright strike over a lower brass hum.
+const arrivalTail=1.02,arrivalPitch=783.9909; // G5: a high strike over a lower brass hum.
 function harborBell(sampleRate){
  const data=new Float32Array(Math.round(sampleRate*arrivalTail));
  const partials=[[.501,.18,.52],[1,.58,.34],[1.676,.12,.31],[2.31,.21,.21],[2.94,.10,.13],[4.18,.065,.062],[5.53,.029,.036]];

@@ -52,13 +52,27 @@ function skyRGB(p){
 function sky(t){
  for(let y=0;y<h;y+=3){const rgb=skyRGB(clamp(y/h));box(0,y,w,3,color(rgb,rgb,0))}
 }
+function nightWeight(){return (1-day)*Math.pow(1-dusk,1.45)}
+function paintNight(){
+ const night=nightWeight();
+ if(night<.01)return;
+ // The stitched image supplies the architecture, not the time of day. Re-light
+ // it only at night; the lamps, star pixels and trolley are drawn afterward.
+ const tint=c.createLinearGradient(0,0,0,h);
+ tint.addColorStop(0,'rgba(4,16,43,'+(.76*night)+')');
+ tint.addColorStop(.24,'rgba(6,20,49,'+(.67*night)+')');
+ tint.addColorStop(.48,'rgba(10,24,53,'+(.55*night)+')');
+ tint.addColorStop(.72,'rgba(13,22,46,'+(.43*night)+')');
+ tint.addColorStop(1,'rgba(10,17,36,'+(.46*night)+')');
+ box(0,0,w,h,tint);
+}
 function syncSkyEdge(){
  if(!compactScene()){
   if(edgeColor){themeMeta?.setAttribute('content','#f7f2e9');edgeColor=''}
   return;
  }
  // Match the canvas sky after its scene wash and display filter.
- const rgb=skyRGB(0).map((n,i)=>lerp(n,[21,15,34][i],idleWash));
+ const n=nightWeight(),rgb=skyRGB(0).map((v,i)=>lerp(lerp(v,[21,15,34][i],idleWash),[4,16,43][i],.76*n));
  const luma=.213*rgb[0]+.715*rgb[1]+.072*rgb[2];
  const saturation=mode==='utility'?.70:.93,brightness=mode==='utility'?.84:.97;
  const value='#'+rgb.map(n=>Math.round(clamp(lerp(luma,n,saturation)*brightness,0,255)).toString(16).padStart(2,'0')).join('');
@@ -67,7 +81,7 @@ function syncSkyEdge(){
   document.documentElement.style.setProperty('--sky-edge',value);
   themeMeta?.setAttribute('content',value);
  }
- const ground=platformRGB(1).map((n,i)=>Math.round(lerp(n,[20,14,30][i],.24)));
+ const ground=platformRGB(1).map((v,i)=>Math.round(lerp(lerp(v,[20,14,30][i],.24),[10,17,36][i],.46*n)));
  const low='#'+ground.map(n=>n.toString(16).padStart(2,'0')).join('');
  if(low!==groundEdgeColor){
   groundEdgeColor=low;
@@ -270,10 +284,10 @@ function dropWalker(e){
  const d=heldWalker,now=performance.now();heldWalker=null;
  // An idle hold drops straight down; a fresh drag carries its velocity into flight.
  const fresh=clamp(1-(now-d.lastAt-32)/155);
- const vx=d.vx*fresh,vy=clamp(d.vy*fresh,-220,270);
- const hop=Math.min(138,Math.abs(vx)*.33);
+ const releaseVx=d.vx*fresh,vy=clamp(d.vy*fresh,-220,270);
+ const hop=Math.min(138,Math.abs(releaseVx)*.33);
  droppedWalkers.set(d.look,{
-  x:d.x,y:Math.min(d.y,walkerRail),vx,vy:Math.abs(vx)>120&&Math.abs(vy)<110?Math.min(vy,-hop):vy,
+  x:d.x,y:Math.min(d.y,walkerRail),vx:releaseVx/3,vy:Math.abs(releaseVx)>120&&Math.abs(vy)<110?Math.min(vy,-hop):vy,
   direction:d.direction,at:now
  });
  document.body.classList.remove('platform-grabbing','platform-grab');
@@ -441,6 +455,7 @@ function frame(ts){
  box(0,rail+2,w,2,day>.5?'#ecb78c':'#dcb3a0');box(0,rail+8,w,2,day>.5?'#644a62':'#6b4a64');
  for(let j=0;j<90;j++){const x=((rnd(j+29)*w*1.3-dx*.94)%(w*1.3)+w*1.3)%(w*1.3);const y=rail+19+rnd(j+12)*(h-rail-18);if(x<w)box(x,y,2+rnd(j+6)*9,1+rnd(j+150),j%5?'#e5a99322':'#31152e44')}
  box(0,0,w,h,'rgba(21,15,34,'+idleWash+')');
+ paintNight();
  // Lights and weather are drawn after the scenery wash, not dimmed with the buildings.
  ambient(ts,scenery,rail,anchor);
  const entering=openingCoach(ts,anchor);

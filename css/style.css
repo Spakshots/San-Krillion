@@ -567,3 +567,19 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
   @keyframes laptop-title-reveal{from{opacity:.24;transform:translateY(8px) scale(.975)}to{opacity:1;transform:none}}
  }
 }
+
+/* The white title action floats even when it opens an already-finished ride. */
+@media(prefers-reduced-motion:no-preference){
+ .home-view .title-screen .boarding .board-button{
+  animation:platform-button-float 2.65s ease-in-out .72s infinite;
+  transition:scale .20s ease,background-color .18s ease;
+ }
+ .home-view .title-screen .boarding .board-button:hover{scale:1.018}
+ .home-view .title-screen .boarding .board-button:focus-visible,
+ .home-view .title-screen .boarding .board-button:active,
+ .home-view:has(dialog[open]) .title-screen .boarding .board-button{animation:none;translate:none;scale:none}
+ @keyframes platform-button-float{
+  0%,100%{translate:0 0;box-shadow:0 4px 0 #951932,0 0 18px #d3374b2b}
+  50%{translate:0 -7px;box-shadow:0 7px 0 #951932,0 8px 23px #d3374b38}
+ }
+}
