@@ -599,10 +599,12 @@ function tracksideMarkers(anchor,rail){
  if(mode!=='ride')return;
  // The marks share the sleepers' world-to-screen scale. They pass under
  // the screen-space trolley center at the exact distance on the sign.
- const scale=.77,step=100;
- const first=Math.max(1,Math.ceil((distance+(18-anchor)/scale)/step));
- const last=Math.min(35,Math.floor((distance+(w-18-anchor)/scale)/step));
- if(first>last)return;
+ const scale=.77,lastDistance=7*Mesa.rideDistance(100);
+ const near=distance+(18-anchor)/scale,far=distance+(w-18-anchor)/scale;
+ const milestones=[100,250,500,1000,1500];
+ for(let m=2000;m<=lastDistance;m+=1000)milestones.push(m);
+ const visible=milestones.filter(m=>m<=lastDistance&&m>=near&&m<=far);
+ if(!visible.length)return;
  const y=Math.round(rail);
  const bright=day>.85;
  c.save();
@@ -611,10 +613,10 @@ function tracksideMarkers(anchor,rail){
  c.lineWidth=1.5;c.lineJoin='round';
  c.strokeStyle=bright?'#533b35':'#251827';
  c.fillStyle=bright?'#fff1dd':'#eed7cb';
- for(let index=first;index<=last;index++){
-  const m=index*step,x=Math.round(anchor+(m-distance)*scale);
-  const label=m+' m';
-  c.globalAlpha=index%5===0?.94:.78;
+ for(const m of visible){
+  const x=Math.round(anchor+(m-distance)*scale);
+  const label=m.toLocaleString('en-US')+' m';
+  c.globalAlpha=m>=500?.94:.78;
   c.fillRect(x,y+13,1,5);
   c.strokeText(label,x,y+21);
   c.fillText(label,x,y+21);
