@@ -81,7 +81,11 @@ function size(){
 const box=(x,y,a,b,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),Math.ceil(a),Math.ceil(b))};
 function poly(points,f){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fillStyle=f;c.fill()}
 const cabinWindows=[-55,-41,-27,16,30,44];
-const onboard=new Set([0,2,5]);
+const onboard=new Set(cabinWindows.keys());
+function fillArrivalSeats(){
+ onboard.clear();
+ for(let i=0;i<cabinWindows.length;i++)onboard.add(i);
+}
 const boarding=new Map(),naturalRideEvents=new Map(),seatedUntil=new Map();
 let doorsSince=0,doorsUntil=0,hoverDoor=0,doorFrameAt=0,doorSoundLatch=false;
 function addPassenger(){
@@ -99,7 +103,7 @@ function drawPassengers(x,y){
  for(const id of onboard){
   const offset=cabinWindows[id%cabinWindows.length];
   const u=x+offset+(id<cabinWindows.length?3:7);
-  box(u,y-26,2,3,'#a42c4c');box(u,y-26,1,1,'#ff8992');
+  box(u-1,y-27,4,4,'#742038');box(u,y-27,2,3,'#ff526e');box(u,y-27,1,1,'#ffc1b7');
  }
 }
 function holdDoors(ts,until){
@@ -585,7 +589,8 @@ function platform(ts,anchor,rail){
   const cycle=Math.floor((time-delay)/loop),seen=naturalRideEvents.get(look)===cycle;
   if(look!==heldWalker?.look&&!droppedWalkers.has(look)&&!boarding.has(look)&&!(seatedUntil.get(look)>ts)){
    // Ambient riders disappear behind the carriage. Only a roof landing opens the front doors.
-   if(!seen&&(direction>0||d<=58)){
+   // Debit the occupied window as the walker becomes visible beside the car.
+   if(!seen&&(direction>0?d>=68:d<=58)){
     naturalRideEvents.set(look,cycle);
     if(direction>0)leavePassenger();
     else addPassenger();
@@ -744,5 +749,5 @@ size();document.addEventListener('visibilitychange',()=>{if(document.visibilityS
 function to(target){target=clamp(target,0,3500);if(motion&&motion.to===target)return Math.max(0,Math.ceil(until-performance.now()));
  const delta=Math.abs(target-distance);if(delta<.2||mq.matches){distance=target;motion=null;until=0;return 0}
  const ms=clamp(550+delta*1.35,690,1530),now=performance.now();until=now+ms;motion={from:distance,to:target,start:now,ms};return ms}
-return {to,arrive(bell){if(!mq.matches){arrivalAt=performance.now();arrivalBell=typeof bell==='function'?bell:null}},depart(){if(!mq.matches)departureAt=performance.now()},view(v){mode=v;if(v==='home'){burst=null;departureAt=null}else{arrivalAt=null;arrivalBell=null;platformReadyAt=null;resetWalkerDrag()}},isMoving:()=>!!motion,feedback(points,ink,score){burst={points,ink,score,at:performance.now()}}};
+return {to,arrive(bell){if(!mq.matches){arrivalAt=performance.now();arrivalBell=typeof bell==='function'?bell:null}},depart(){if(!mq.matches)departureAt=performance.now()},view(v){const previous=mode;mode=v;if(v==='home'){if(previous!=='home')fillArrivalSeats();burst=null;departureAt=null}else{arrivalAt=null;arrivalBell=null;platformReadyAt=null;resetWalkerDrag()}},isMoving:()=>!!motion,feedback(points,ink,score){burst={points,ink,score,at:performance.now()}}};
 })();
