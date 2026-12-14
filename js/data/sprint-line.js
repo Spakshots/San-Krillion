@@ -506,6 +506,67 @@ function addAthleticArchive(q){
  }
  return {...q,a,extraSources:[...extraSources]};
 }
+const studentOrgDirectory='https://stuapp.sdsu.edu/rso/search/list';
+const greekCouncilDirectory='https://sacd.sdsu.edu/student-life-leadership/fraternity-and-sorority-life/chapter-council-leadership';
+const engineeringDepartmentDirectory='https://ccee.sdsu.edu/explore/student-organizations';
+const councilNames=[
+ ['fraternity','Alpha Psi Rho|Gamma Zeta Alpha|Nu Alpha Kappa|Sigma Lambda Beta|Alpha Phi Alpha|Kappa Alpha Psi|Phi Beta Sigma|Omega Psi Phi|Alpha Epsilon Pi|Alpha Sigma Phi|Beta Theta Pi|Delta Chi|Delta Sigma Phi|Delta Upsilon|Kappa Alpha Order|Phi Delta Theta|Phi Kappa Tau|Sigma Chi|Sigma Nu|Tau Kappa Epsilon|Zeta Beta Tau'],
+ ['sorority','Alpha Phi Gamma|Alpha Pi Sigma|Delta Sigma Psi|Lambda Sigma Gamma|Lambda Theta Alpha|Sigma Alpha Zeta|Sigma Lambda Gamma|Sigma Phi Omega|Sigma Theta Psi|Upsilon Kappa Delta|Alpha Kappa Alpha|Delta Sigma Theta|Zeta Phi Beta|Sigma Gamma Rho|Alpha Chi Omega|Alpha Gamma Delta|Alpha Phi|Chi Omega|Delta Gamma|Gamma Phi Beta|Kappa Alpha Theta|Kappa Delta|Pi Beta Phi']
+].flatMap(([type,names])=>names.split('|').map(name=>[norm(name),type]));
+function organizationAnswerInputs(q){
+ const listed=/^sprint-(?:week-student-clubs|club-three|club-association|club-engineer|club-society|club-sports|club-dance)$/.test(q.id);
+ const greek=/^sprint-(?:frats|ifcfrats|sororities|cpasororities|greek-three|greek-sigma|greek-alpha)$/.test(q.id);
+ const engineers=q.id==='sprint-week-engineer-clubs';
+ if(!listed&&!greek&&!engineers)return q;
+ const taken=new Set(q.a.flatMap(x=>x.names.map(norm))), proposals=new Map(), sources=new Set(q.extraSources||[]);
+ function addAlias(i,s,url){
+  if(!s||taken.has(norm(s)))return;
+  if(!proposals.has(norm(s)))proposals.set(norm(s),new Map());
+  proposals.get(norm(s)).set(i,[s,url])
+ }
+ q.a.forEach((row,i)=>{
+  const n=row.names[0];
+  if(listed){
+   const stripped=n.replace(/\s+(?:at|@)\s+(?:SDSU|San Diego State University)(?=\s*(?:\(|$))/i,'')
+     .replace(/(?:\s*[-–:]\s*|\s+)(?:SDSU|San Diego State University)(?:\s+Student)?\s+Chapter$/i,'').trim();
+   if(stripped!==n&&stripped.length>=5)addAlias(i,stripped,studentOrgDirectory);
+  }
+  if(greek){
+   const entry=councilNames.find(([name])=>name===norm(n));
+   if(entry){
+    const type=entry[1];
+    for(const suffix of [type,type+' Chapter',type+' Inc']) addAlias(i,n+' '+suffix,greekCouncilDirectory)
+   }
+  }
+ });
+ const aliases=new Map();
+ for(const v of proposals.values()){
+  if(v.size!==1)continue;
+  const [[i,[s,url]]]=v;
+  if(!aliases.has(i))aliases.set(i,[]);
+  aliases.get(i).push(s);taken.add(norm(s));sources.add(url);
+ }
+ const a=q.a.map((row,i)=>aliases.has(i)?{...row,names:[...row.names,...aliases.get(i)]}:row);
+ const rows=q.id==='sprint-week-student-clubs'?[
+  ['ColorStack @ SDSU','ColorStack'],
+  ['Graduate Association of Physicists @ SDSU','Graduate Association of Physicists'],
+  ["Musicians' Club @ SDSU (MC@SDSU)","Musicians' Club",'MC@SDSU'],
+  ['Stitches @ SDSU','Stitches']
+ ]:engineers?[
+  ['Institute of Transportation Engineers','ITE','SDSU Institute of Transportation Engineers'],
+  ['National Electrical Contractors Association Student Chapter','NECA','NECA Student Chapter'],
+  ['Associated General Contractors and Construction Management Association of America','AGC & CMAA','AGC and CMAA'],
+  ['Associated Engineering Student Council','AESC']
+ ]:[];
+ const url=engineers?engineeringDepartmentDirectory:studentOrgDirectory;
+ for(const [name,...alt] of rows){
+  if(taken.has(norm(name)))continue;
+  const names=[name];taken.add(norm(name));
+  for(const s of alt)if(!taken.has(norm(s))){names.push(s);taken.add(norm(s))}
+  sources.add(url);a.push({names,points:85,rarity:pointNames[85],source:url})
+ }
+ return {...q,a,extraSources:[...sources]};
+}
 function finalize(q){
  const ranked=q.a.map((a,i)=>{
   const candidate=norm(title(a)),obvious=a.names.some(n=>editorialGuess.has(norm(n)));
@@ -532,7 +593,7 @@ function save(day,list,i){
  const current=[];
  for(const q of list){
   if(claimed.has(q.id))throw Error('Repeat '+q.id+' ('+day+')');
-  claimed.add(q.id);samePool.add(fingerprint(q));current.push(addAthleticArchive(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q))))))
+  claimed.add(q.id);samePool.add(fingerprint(q));current.push(organizationAnswerInputs(addAthleticArchive(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q)))))))
  }
  bank.push(...current);
  days[day]={theme:themes[i],ids:current.map(q=>q.id)};
