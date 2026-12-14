@@ -85,9 +85,9 @@ function syncSkyEdge(){
   return;
  }
  // Match the canvas sky after its scene wash and display filter.
- const rgb=skyRGB(0).map((v,i)=>lerp(v,[21,15,34][i],idleWash));
+ const rgb=skyRGB(0).map((v,i)=>lerp(v,[21,15,34][i],mode==='home'?0:idleWash));
  const luma=.213*rgb[0]+.715*rgb[1]+.072*rgb[2];
- const saturation=mode==='utility'?.70:.93,brightness=mode==='utility'?.84:.97;
+ const saturation=mode==='home'?1:mode==='utility'?.70:.93,brightness=mode==='home'?1:mode==='utility'?.84:.97;
  const value='#'+rgb.map(n=>Math.round(clamp(lerp(luma,n,saturation)*brightness,0,255)).toString(16).padStart(2,'0')).join('');
  if(value!==edgeColor){
   edgeColor=value;
@@ -451,7 +451,7 @@ function frame(ts){
  for(let x=-32;x<w+32;x+=13){const u=x-(dx%13);box(u,rail+1,6,12,'#5d3a4c');box(u,rail+4,5,1,'#ca9979')}
  box(0,rail+2,w,2,day>.5?'#ecb78c':'#dcb3a0');box(0,rail+8,w,2,day>.5?'#644a62':'#6b4a64');
  for(let j=0;j<90;j++){const x=((rnd(j+29)*w*1.3-dx*.94)%(w*1.3)+w*1.3)%(w*1.3);const y=rail+19+rnd(j+12)*(h-rail-18);if(x<w)box(x,y,2+rnd(j+6)*9,1+rnd(j+150),j%5?'#e5a99322':'#31152e44')}
- box(0,0,w,h,'rgba(21,15,34,'+idleWash+')');
+ if(mode!=='home')box(0,0,w,h,'rgba(21,15,34,'+idleWash+')');
  // Lights and weather are drawn after the scenery wash, not dimmed with the buildings.
  ambient(ts,scenery,rail,anchor);
  const entering=openingCoach(ts,anchor);

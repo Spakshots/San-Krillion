@@ -603,3 +603,7 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  text-transform:uppercase;text-shadow:1px 2px #a42139;
  user-select:text;-webkit-user-select:text
 }
+
+/* The three baked home scene plates supply their own light; never tint them again. */
+.home-view #mesa-world{filter:none}
+.home-view .title-shade{background:none}
