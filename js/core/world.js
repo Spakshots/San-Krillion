@@ -155,12 +155,18 @@ const people=[
 function rider(x,y,tone,gait,facing,alpha){
  if(alpha<=0)return;
  const [coat,pants,face,hair,pack]=people[tone];
- const step=Math.round(Math.sin(gait)*2),bob=Math.round(Math.abs(Math.sin(gait)));
+ const swing=Math.sin(gait),step=Math.round(swing*2),bob=Math.round(Math.abs(swing));
+ const liftA=swing>.38?1:0,liftB=swing<-.38?1:0;
+ const bagX=x+(facing>0?-6:3),bagY=y-13-bob;
  c.save();c.globalAlpha=alpha;
- box(x-4,y,9,1,'#29203173');
- box(x-2+step,y-5,2,5,pants);box(x+1-step,y-5,2,5,pants);
- box(x-3+step,y-1,3,1,'#382b3d');box(x+1-step,y-1,3,1,'#382b3d');
- box(x-2,y-12-bob,5,7,coat);box(x-3*facing,y-12-bob,2,5,pack);
+ box(x-5,y,11,1,'#29203179');
+ box(x-2+step,y-6,2,6-liftA,pants);box(x+1-step,y-6,2,6-liftB,pants);
+ box(x-3+step,y-1-liftA,3,1,'#382b3d');box(x+1-step,y-1-liftB,3,1,'#382b3d');
+ // A two-tone pack with a flap, pocket and strap, always behind the direction of travel.
+ box(bagX+1,bagY,3,9,'#332936');box(bagX,bagY+1,5,7,'#332936');
+ box(bagX+1,bagY+1,3,6,pack);box(bagX+1,bagY+2,3,1,'#ffe3b06e');
+ box(bagX+(facing>0?1:2),bagY+5,2,2,'#201c386b');
+ box(x-2,y-13-bob,6,7,coat);box(x+(facing>0?-1:2),y-12-bob,1,5,'#3e3544');
  box(x+2*facing,y-10-bob+Math.sign(step),2,4,coat);
  box(x-1,y-16-bob,4,4,face);box(x-2,y-17-bob,5,2,hair);box(x+2*facing,y-16-bob,1,3,hair);
  c.restore();
@@ -173,7 +179,9 @@ const platformWalks=[
 ];
 function platform(ts,anchor,rail){
  if(mode!=='home')return [];
- if(mq.matches)return [[anchor-77,rail-5,1,0,1,.9],[anchor+79,rail-7,2,0,-1,.9]];
+ // Match the drawn top edge of the platform for every walker.
+ const ground=Math.round(rail+1);
+ if(mq.matches)return [[anchor-77,ground,1,0,1,.9],[anchor+79,ground,2,0,-1,.9]];
  const time=ts/1000,outside=anchor+12,inside=31,length=outside-inside;
  return platformWalks.flatMap(([side,direction,lane,speed,offset],look)=>{
   if(w<260&&lane===2)return [];
@@ -181,8 +189,7 @@ function platform(ts,anchor,rail){
   if(elapsed>=widthTime)return [];
   const d=inside+speed*(direction>0?elapsed:widthTime-elapsed),x=anchor+side*d;
   // Never pop the sprite in or out in view: endpoints are behind the car or offscreen.
-  const y=rail-4-lane*4+Math.min(2,(d-inside)*.024);
-  return [[x,y,look,elapsed*6.9,side*direction,.96]]
+  return [[x,ground,look,elapsed*6.9,side*direction,.96]]
  }).sort((a,b)=>a[1]-b[1]);
 }
 function frame(ts){
@@ -223,7 +230,13 @@ function frame(ts){
  // Lights and weather are drawn after the scenery wash, not dimmed with the buildings.
  ambient(ts,scenery,rail,anchor);
  const platformPeople=platform(ts,anchor,rail);
- for(const person of platformPeople)rider(...person);
+ if(platformPeople.length){
+  // Hide feet and shadows under the carriage as well as torsos behind it.
+  c.save();c.beginPath();c.rect(0,0,Math.round(anchor)-66,h);
+  c.rect(Math.round(anchor)+66,0,w,h);c.clip();
+  for(const person of platformPeople)rider(...person);
+  c.restore();
+ }
  if(mode!=='utility'){c.globalAlpha=mode==='home'?(platformPeople.length?1:.96):.89}
  coach(anchor+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting);
  c.globalAlpha=1;
