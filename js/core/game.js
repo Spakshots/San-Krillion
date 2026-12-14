@@ -121,7 +121,7 @@ function practicePack(requested){
 }
 function choosePractice(){
  const current=Number.isInteger(db.practiceDepthNext)?db.practiceDepthNext:68;
- const currentRecord=i=>db.practiceRarityResults?.[i];
+ const currentRecord=i=>livePracticeRoute(i)?.edition===SAN_SPRINT_EDITION?db.practiceBalanceResults?.[i]:db.practiceRarityResults?.[i];
  const dateLabel=i=>SAN_SPRINT_PRACTICE_DATES[i-SAN_SPRINT_FIRST_PRACTICE];
  info('Choose a practice round',`<p>${PRACTICE_PACKS.length} fixed rounds, seven prompts each. You have 25 seconds per question. Everyone on a numbered round gets the same questions.</p>
  <form id="practice-select-form" class="rider-form"><label for="practice-select">Practice round</label><select id="practice-select">${PRACTICE_PACKS.map((pack,i)=>`<option value="${i}" ${i===current?'selected':''}>Round ${i+1}${i===66?' · Campus essentials':i===67?' · Greek life & athletics':i===68?' · Streets & stadiums':i===69?' · Campus shortcuts':i===70?' · San Diego by trolley':dateLabel(i)?' · '+label(dateLabel(i))+' · '+html(SAN_SPRINT.days[dateLabel(i)].theme):''}${currentRecord(i)?' · '+M.score(currentRecord(i).rows)+' pts':''}</option>`).join('')}</select><button class="btn primary">Start round</button></form>`);
@@ -133,10 +133,10 @@ function start(mode,day=today(),pick){
   editRider(()=>start(mode,day,pick));return
  }
  if(prefs.sound)MesaSfx.arm();stop();if(mode==='daily'&&db.results[day]){chime('advance');result={...db.results[day],tiered:!!db.results[day].tiered,mode,day};showResults();return}
- if(mode==='daily'&&db.pending?.day===day){state=db.pending;if(!state.routeIds)state.routeIds=state.day<DEPTH_DAY?M.route(bankFor(state),state.seed).map(q=>q.id):dailyQuestionIds(state.day,bankFor(state),state.rarityEdition===3);if(!state.tiered){state.rows=state.rows.map(row=>row.points?{...row,points:M.rarity(row.points).points,examplePoints:M.rarity(row.examplePoints).points}:row);state.tiered=true;persist()}if(state.inTransit){nextRound();return}if(state.idx>=7){finish();return}MesaWorld.to(M.distance(state.rows));renderRound();return}
- state={mode,day,edition:mode==='practice'?SAN_RARITY_PRACTICE:undefined,rarityEdition:mode==='practice'?undefined:SAN_SPRINT.days[day]?3:day>=SAN_RARITY_START?2:undefined,seed:mode==='practice'?String(Date.now()):day,idx:0,rows:[],deadline:null,reveal:false,inTransit:false,tiered:true};
+ if(mode==='daily'&&db.pending?.day===day){state=db.pending;if(!state.routeIds)state.routeIds=state.day<DEPTH_DAY?M.route(bankFor(state),state.seed).map(q=>q.id):dailyQuestionIds(state.day,bankFor(state),state.rarityEdition>=3,state.rarityEdition);if(!state.tiered){state.rows=state.rows.map(row=>row.points?{...row,points:M.rarity(row.points).points,examplePoints:M.rarity(row.examplePoints).points}:row);state.tiered=true;persist()}if(state.inTransit){nextRound();return}if(state.idx>=7){finish();return}MesaWorld.to(M.distance(state.rows));renderRound();return}
+ state={mode,day,edition:mode==='practice'?SAN_RARITY_PRACTICE:undefined,rarityEdition:mode==='practice'?undefined:SAN_SPRINT.days[day]?SAN_SPRINT_DAY_EDITION:day>=SAN_RARITY_START?2:undefined,seed:mode==='practice'?String(Date.now()):day,idx:0,rows:[],deadline:null,reveal:false,inTransit:false,tiered:true};
  if(mode==='practice'){state.pack=practicePack(pick);const round=livePracticeRoute(state.pack);state.edition=round.edition;state.routeIds=shufflePracticeQuestions(round.ids)}
- else state.routeIds=dailyQuestionIds(state.day,bankFor(state));
+ else state.routeIds=dailyQuestionIds(state.day,bankFor(state),true,state.rarityEdition);
  nextRound();MesaWorld.depart?.();chime('depart')
 }
 function persist(){if(state?.mode==='daily'){db.pending=state;save()}}
@@ -304,14 +304,14 @@ function advance(){if(!state?.reveal||MesaWorld.isMoving())return;chime('advance
 function finish(){
  stop();result={mode:state.mode,day:state.day,pack:state.pack,rows:state.rows.slice(),tiered:true,timedPractice:state.mode==='practice',edition:state.edition,rarityEdition:state.rarityEdition};
  if(state.mode==='daily'){db.results[state.day]={rows:result.rows,tiered:true,rarityEdition:state.rarityEdition};db.pending=null}
- else if(state.mode==='practice'){const key=state.edition>=SAN_RARITY_PRACTICE?'practiceRarityResults':state.edition===4?'practiceRefreshResults':'practiceDepthResults';db[key]??={};db[key][state.pack]=result}
+ else if(state.mode==='practice'){const key=state.edition===SAN_SPRINT_EDITION?'practiceBalanceResults':state.edition>=SAN_RARITY_PRACTICE?'practiceRarityResults':state.edition===4?'practiceRefreshResults':'practiceDepthResults';db[key]??={};db[key][state.pack]=result}
  else if(state.mode==='archive'&&!db.results[state.day]){db.archiveResults??={};db.archiveResults[state.day]=result}
  queueScore(result);save();showResults()
 }
 function roundKey(r){
  if(!r?.tiered||r.rows?.length!==7)return null;
  if(r.mode==='practice')return Number.isInteger(r.pack)?'practice-'+(r.edition>=3?'v'+r.edition+'-':r.timedPractice?'v2-':'v1-')+(r.pack+1):null;
- return r.day&&r.rarityEdition===3?'daily-v3-'+r.day:r.day&&r.rarityEdition===2?'daily-v2-'+r.day:r.day||null;
+ return r.day&&[2,3,4].includes(r.rarityEdition)?'daily-v'+r.rarityEdition+'-'+r.day:r.day||null;
 }
 function tokenKey(round){return 'sk-score-'+round}
 const scoreRequests=new Map();
@@ -495,10 +495,10 @@ function archive(){
 }
 function stats(){
  stop();const dates=Object.keys(db.results).sort().reverse(),best=Math.max(0,...dates.map(d=>M.score(db.results[d].rows)));
- const practiceTickets=(records,action)=>Object.values(records||{}).filter(r=>Number.isInteger(r.pack)).sort((a,b)=>a.pack-b.pack)
+ const practiceTickets=(records,action,visible=()=>true)=>Object.values(records||{}).filter(r=>Number.isInteger(r.pack)&&visible(r)).sort((a,b)=>a.pack-b.pack)
   .map(r=>`<li>Round ${r.pack+1} · ${M.score(r.rows)} pts<button class="btn" data-go="${action}" data-day="${r.pack}">Review</button></li>`).join('');
- const timed=practiceTickets(db.practiceRarityResults,'rotating-ticket');
- const previous=practiceTickets(db.practiceRefreshResults,'refresh-ticket')+practiceTickets(db.practiceDepthResults,'depth-ticket')+practiceTickets(db.practiceTimedResults,'practice-ticket');
+ const timed=practiceTickets(db.practiceBalanceResults,'balance-ticket')+practiceTickets(db.practiceRarityResults,'rotating-ticket',r=>r.edition!==6);
+ const previous=practiceTickets(db.practiceRarityResults,'rotating-ticket',r=>r.edition===6)+practiceTickets(db.practiceRefreshResults,'refresh-ticket')+practiceTickets(db.practiceDepthResults,'depth-ticket')+practiceTickets(db.practiceTimedResults,'practice-ticket');
  const old=practiceTickets(db.practiceResults,'untimed-ticket');
  const tickets=(timed?`<h2>Practice tickets</h2><ul class="archive-list">${timed}</ul>`:'')+(previous?`<details><summary>Earlier practice tickets</summary><ul class="archive-list">${previous}</ul></details>`:'')+(old?`<details><summary>Older untimed practice tickets</summary><ul class="archive-list">${old}</ul></details>`:'');
  mount(`<section class="page"><div class="eyebrow">Your ticket book</div><h1 class="pageheading">Local stats.</h1><p>Daily results and practice tickets are saved on this browser. Practice and archive plays don’t change the daily streak.</p><div class="tiles"><div><span class="caption">Daily runs</span><strong>${dates.length}</strong></div><div><span class="caption">Best score</span><strong>${best}</strong></div><div><span class="caption">Current streak</span><strong>${M.streak(db.results,today())}</strong></div></div><div class="buttons"><button class="btn primary" data-go="daily">${db.results[today()]?'View today’s score':'Play today’s route'}</button><button class="btn" data-go="archive">Browse archive</button></div>${tickets}</section>`,'stats')
@@ -564,6 +564,7 @@ function go(id,day){
  case'daylight':return info('San Diego daylight','<p>The route follows daylight at SDSU, regardless of your device’s time zone. The warm twilight backdrop appears at dawn and dusk. Right now: <strong>'+(Mesa.sunAngle(new Date())>=-.833?'day':'night')+'</strong>.</p>');
  case'home':return home();case'daily':return start('daily');case'practice':return start('practice',today(),day===undefined?undefined:Number(day));case'replay':return start('replay',result?.day||today());
  case'choose-practice':return choosePractice();case'archive':return archive();case'stats':return stats();case'past':if(db.results[day]||db.archiveResults?.[day]){result={...(db.results[day]||db.archiveResults[day]),mode:'archive',day};return showResults()}return start('archive',day);
+ case'balance-ticket':if(db.practiceBalanceResults?.[day]){result={...db.practiceBalanceResults[day],mode:'practice',pack:Number(day),edition:SAN_SPRINT_EDITION,timedPractice:true};return showResults()}return stats();
  case'rotating-ticket':if(db.practiceRarityResults?.[day]){result={...db.practiceRarityResults[day],mode:'practice',pack:Number(day),edition:db.practiceRarityResults[day].edition??SAN_RARITY_PRACTICE,timedPractice:true};return showResults()}return stats();
  case'refresh-ticket':if(db.practiceRefreshResults?.[day]){result={...db.practiceRefreshResults[day],mode:'practice',pack:Number(day),edition:4,timedPractice:true};return showResults()}return stats();
  case'depth-ticket':if(db.practiceDepthResults?.[day]){result={...db.practiceDepthResults[day],mode:'practice',pack:Number(day),edition:3,timedPractice:true};return showResults()}return stats();

@@ -60,8 +60,8 @@ const PEOPLE_SPOTLIGHT = Object.freeze({
  '2026-12-26': [5,'current-cpa-board-26'],
  '2027-01-04': [5,'public-sorority-members-26']
 });
-function dailyQuestionIds(day,bank=WEEK_BANK,season=true){
- if(season&&SAN_SPRINT.days[day])return SAN_SPRINT.days[day].ids.slice();
+function dailyQuestionIds(day,bank=WEEK_BANK,season=true,edition=0){
+ if(season&&SAN_SPRINT.days[day])return (edition>=4&&SAN_SPRINT.topical[day]||SAN_SPRINT.days[day].ids).slice();
  const scheduled=MESA_WEEK[day];
  if(scheduled)return scheduled.ids.slice();
  const ids=Mesa.questionRoute(bank,day).map(q=>q.id);

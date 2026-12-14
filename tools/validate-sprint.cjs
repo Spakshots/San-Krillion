@@ -13,18 +13,23 @@ const data=JSON.parse(inspect(`JSON.stringify((()=>{
  const dates=Object.keys(SAN_SPRINT.days);
  if(dates.length<30||dates.length>90||PRACTICE_PACKS.length!==71+dates.length)throw Error('The original 71 practice sets must remain alongside all dated sets');
  return dates.map((date,i)=>{
-  const route=SAN_SPRINT.days[date],ids=dailyQuestionIds(date);
+  const route=SAN_SPRINT.days[date],ids=dailyQuestionIds(date,WEEK_BANK,true,SAN_SPRINT_DAY_EDITION);
   const p=i+SAN_SPRINT_FIRST_PRACTICE,practice=livePracticeRoute(p);
-  if(practice.edition!==6||JSON.stringify(practice.ids)!==JSON.stringify(ids))throw Error('Practice membership drift '+date);
+  if(practice.edition!==SAN_SPRINT_EDITION||JSON.stringify(practice.ids)!==JSON.stringify(ids))throw Error('Practice membership drift '+date);
   const shuffled=shufflePracticeQuestions(practice.ids,()=>0);
   if(shuffled.join()===ids.join()||shuffled.slice().sort().join()!==ids.slice().sort().join())throw Error('Shuffle changed membership '+date);
-  if(JSON.stringify(dailyQuestionIds(date))!==JSON.stringify(ids))throw Error('Shuffling changed daily '+date);
-  const dailyBoard=roundKey({mode:'daily',rarityEdition:3,day:date,tiered:true,rows:ids});
-  const practiceBoard=roundKey({mode:'practice',edition:6,pack:p,day:date,tiered:true,rows:ids});
-  const questions=ids.map(id=>WEEK_BANK.find(q=>q.id===id));
+  if(JSON.stringify(dailyQuestionIds(date,WEEK_BANK,true,SAN_SPRINT_DAY_EDITION))!==JSON.stringify(ids))throw Error('Shuffling changed daily '+date);
+  if(JSON.stringify(dailyQuestionIds(date,WEEK_BANK,true,3))!==JSON.stringify(route.ids))throw Error('Legacy route membership drift '+date);
+  const dailyBoard=roundKey({mode:'daily',rarityEdition:SAN_SPRINT_DAY_EDITION,day:date,tiered:true,rows:ids});
+  const practiceBoard=roundKey({mode:'practice',edition:SAN_SPRINT_EDITION,pack:p,day:date,tiered:true,rows:ids});
+  const questions=ids.map(id=>WEEK_BANK.find(q=>q.id===id)).map(q=>{
+   const daily=scoredQuestion(q,{mode:'daily',rarityEdition:SAN_SPRINT_DAY_EDITION,day:date});
+   const practice=scoredQuestion(q,{mode:'practice',edition:SAN_SPRINT_EDITION,pack:p});
+   if(daily!==practice||scoredQuestion(q,{mode:'daily',rarityEdition:3,day:date})!==q||scoredQuestion(q,{mode:'practice',edition:6,pack:p})!==q)throw Error('Prior or paired score drift '+q.id);
+   if(daily.a.length!==q.a.length||daily.a.some((a,i)=>a!==q.a[i]&&(q.a[i].points!==85||a.points!==60||a.names!==q.a[i].names)))throw Error('Illegal score change '+q.id);
+   return daily;
+  });
   for(const q of questions){
-   const play=scoredQuestion(q,{mode:'daily',rarityEdition:3,day:date});
-   if(play!==q)throw Error('Winter scores are rotating');
    for(const a of q.a)for(const s of a.names){
     if(Mesa.match(q,s)!==a)throw Error('Collision '+q.id+' '+s)
    }
@@ -42,8 +47,8 @@ const seen=new Set(),keys=new Set(),distinct=new Set(),sources=new Set(); let en
 const norm=inspect('Mesa.norm');
 for(const [i,day] of data.entries()){
  assert.equal(day.questions.length,7);
- assert.equal(day.dailyLeaderboard,'daily-v3-'+day.date);
- assert.equal(day.practiceLeaderboard,'practice-v6-'+(i+72));
+ assert.equal(day.dailyLeaderboard,'daily-v4-'+day.date);
+ assert.equal(day.practiceLeaderboard,'practice-v7-'+(i+72));
  for(const key of [day.dailyLeaderboard,day.practiceLeaderboard]){assert.ok(!keys.has(key));keys.add(key)}
  for(const q of day.questions){
   assert.ok(!seen.has(norm(q.q)),q.q);seen.add(norm(q.q));

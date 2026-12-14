@@ -694,7 +694,7 @@ function finalize(q){
    ...(points===15?{rarityBasis:'Editorial likely-trap candidate, not measured frequency'}:{}),
    ...((points>=85&&q.src)||x.a.source?{source:x.a.source||q.src}:{})});
  }
- return {...q,a:q.a.map((_,i)=>slots.get(i))}
+ return {...q,balanceOrder:ranked.filter(x=>slots.get(x.i).points===85).map(x=>canonical(x.a)),a:q.a.map((_,i)=>slots.get(i))}
 }
 const days={},bank=[],themes=['The Campus Shortcut','From the Stands to the Sand','The Local’s List','Friday Lights','Pacific Day Off','The Sunday Sampler','One Last Lap','Before the Break','Campus Time Capsule','A Holiday Detour','Between Bells','The Winter Walk','Roster Roll Call','Corners of Campus','Around the County','Under the Marquee','Old School State','Last Stop of the Year','New Year, New Route','Follow the Floor Plan','Aztecs After Hours','The Home Team','Across the Mesa','Walk It Off','Beneath the Lights','Back in the Books','One More Shortcut','Local Knowledge','The Last Transfer','End of the Line'];
 const claimed=new Set(),samePool=new Set();
@@ -822,5 +822,14 @@ for(const r of (typeof SAN_SPRING==='undefined'?[]:SAN_SPRING)){
  days[r.date]={theme:r.theme,ids:questions.map(q=>q.id)};
  bank.push(...questions);lastDay=r.date;
 }
-return {start:WELCOME_START,end:lastDay,days,bank,tiers,tier};
+const topical={};
+for(const x of (typeof SAN_SUBJECT_ROTATION==='undefined'?[]:SAN_SUBJECT_ROTATION)){
+ const day=days[x.date];
+ if(!day||topical[x.date]||!day.ids.includes(x.old)||claimed.has(x.id)||usedPrompts.has(norm(x.question)))throw Error('Invalid topical swap '+x.date);
+ const q={id:x.id,tag:x.tag,q:x.question,note:x.note,src:x.sources[0],extraSources:x.sources.slice(1),a:merge(x.answers),sprint:true};
+ if(q.a.length<6)throw Error('Incomplete topical prompt '+x.id);
+ topical[x.date]=day.ids.map(id=>id===x.old?x.id:id);
+ claimed.add(x.id);usedPrompts.add(norm(x.question));bank.push(finalize(q));
+}
+return {start:WELCOME_START,end:lastDay,days,bank,tiers,tier,topical};
 })();

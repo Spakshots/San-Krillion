@@ -1,7 +1,33 @@
 /* Editorial rarity rotates by board, not by player, attempt, or device clock. */
 const SAN_RARITY_START='2026-12-15';
 const SAN_RARITY_PRACTICE=5;
-const SAN_SPRINT_EDITION=6;
+const SAN_SPRINT_EDITION=7;
+const SAN_SPRINT_DAY_EDITION=4;
+const balancedSprintQuestions=new WeakMap();
+const familiarDeepCuts=new Map(Object.entries({
+ 'sprint-week-loan-gear':['Cable','Card Reader'],
+ 'sprint-week-san-holidays':['Veterans Day'],
+ 'sprint-campussports':['Water Polo'],
+ 'sprint-allmajors':['Art History','Chemistry','Entrepreneurship','Real Estate'],
+ 'sprint-libraryspaces':['Esports Engagement Center'],
+ 'sprint-campusfood':['Which Wich'],
+ 'sprint-week-sd-cities':['San Marcos','National City','Solana Beach'],
+ 'sprint-week-water-classes':['Rowing'],
+ }).map(([id,names])=>[id,new Set(names.map(Mesa.norm))]));
+function balancedSprint(q){
+ if(balancedSprintQuestions.has(q))return balancedSprintQuestions.get(q);
+ const familiar=familiarDeepCuts.get(q.id);
+ const originalOrder=new Map((q.balanceOrder||[]).map((key,i)=>[key,i]));
+ const deep=q.a.filter(a=>a.points===85).map(a=>({a,key:Mesa.norm(a.names[0]),familiar:a.names.some(n=>familiar?.has(Mesa.norm(n))||ordinary(a))}));
+ deep.sort((a,b)=>Number(b.familiar)-Number(a.familiar)||(originalOrder.get(a.key)??Infinity)-(originalOrder.get(b.key)??Infinity)||rarityHash(q.id+a.key)-rarityHash(q.id+b.key));
+ // Take the most borderline third of the 85-point answers, not a random
+ // fraction of all answers. Retain a Deep Cut on small banks unless their
+ // only one is an edited, familiar outlier. Never touch the 100-point answer.
+ const count=Math.max(deep.filter(a=>a.familiar).length,Math.min(Math.max(0,deep.length-1),Math.round(deep.length*.35)));
+ const toRare=new Set(deep.slice(0,count).map(x=>x.a));
+ const tuned=count?{...q,a:q.a.map(a=>toRare.has(a)?{...a,points:60,rarity:'Rare'}:a)}:q;
+ balancedSprintQuestions.set(q,tuned);return tuned;
+}
 const rarityOrders=new WeakMap(),rarityVariants=new WeakMap();
 const rarityDays=new Map(),rarityDayCounts=new Map();
 let rarityLastDay='2026-12-14';
@@ -12,7 +38,7 @@ function rarityHash(value){
 }
 function livePracticeRoute(index){
  const date=SAN_SPRINT_PRACTICE_DATES[index-SAN_SPRINT_FIRST_PRACTICE];
- if(date)return {edition:SAN_SPRINT_EDITION,ids:SAN_SPRINT.days[date].ids.slice(),date};
+ if(date)return {edition:SAN_SPRINT_EDITION,ids:dailyQuestionIds(date,WEEK_BANK,true,SAN_SPRINT_DAY_EDITION),date};
  const original=practiceRouteConfig(index);
  return original?{edition:SAN_RARITY_PRACTICE,ids:original.ids}:null
 }
@@ -54,7 +80,8 @@ function rankedOptions(q){
  return candidates
 }
 function scoredQuestion(q,r){
- if(!q||q.sprint)return q;
+ if(!q)return q;
+ if(q.sprint)return (r.mode==='practice'?r.edition===SAN_SPRINT_EDITION:r.rarityEdition===SAN_SPRINT_DAY_EDITION)?balancedSprint(q):q;
  const board=rarityBoard(r);if(!board)return q;
  let cache=rarityVariants.get(q);
  if(!cache){cache=new Map();rarityVariants.set(q,cache)}
