@@ -37,7 +37,7 @@ function currentPlate(){
 // the warm stucco and the darker palms are foreground, not a sky overlay.
 const DAY_HORIZON=[[0,181],[450,181],[710,181],[1210,178],[1380,227],[1570,233],[1760,221],[1850,298],[1990,324],[2080,205],[2250,178],[2380,154],[2630,202],[2750,209],[2940,230],[3060,268],[3392,268]];
 function liftDaySky(paint,width,height){
- const cap=Math.min(height,326),frame=paint.getImageData(0,0,width,cap),p=frame.data;
+ const cap=Math.min(height,326),frame=paint.getImageData(0,0,width,cap),p=frame.data,desktop=!compactScene();
  let seg=0;
  for(let x=0;x<width;x++){
   while(seg<DAY_HORIZON.length-2&&x>DAY_HORIZON[seg+1][0])seg++;
@@ -52,7 +52,8 @@ function liftDaySky(paint,width,height){
    const blue=smooth((b-r-10)/20)*smooth((b-g-4)/17)*smooth((g-93)/28)*smooth((g-r+4)/14);
    const cloud=smooth((b-r+19)/7)*smooth((b-g+12)/8)*smooth((g-158)/32)*smooth((g-r+13)/6);
    const skyOnly=y<171&&((x<374)||(x>705&&x<1150));
-   const whiteWisp=skyOnly?smooth((Math.min(r,g,b)-162)/30)*smooth((b-r+28)/11):0;
+   const desktopWisp=skyOnly&&desktop;
+   const whiteWisp=skyOnly?smooth((Math.min(r,g,b)-(desktopWisp?145:162))/(desktopWisp?24:30))*smooth((b-r+(desktopWisp?39:28))/(desktopWisp?14:11)):0;
    const edge=smooth((yMax+8-y)/13);
    p[i+3]=Math.round(255*(1-Math.max(blue,cloud,whiteWisp)*edge));
   }
@@ -206,13 +207,16 @@ function paintPlatform(rail){
 }
 function dayCloudX(t,i,parallax){
  const span=w+248;
- return inRange(w*(.12+i*.235)+104+t*(5.4+i*.56)-parallax*(.026+i*.010),span)-104;
+ const mobile=compactScene(),speed=mobile?5.4+i*.56:13+i*1.15;
+ return inRange(w*(.12+i*.235)+104+t*speed-parallax*(.026+i*.010),span)-104;
 }
+const desktopCloudLanes=[.073,.111,.158,.211,.230];
 function paintDayClouds(t){
+ const mobile=compactScene();
  for(let i=0;i<5;i++){
-  const x=dayCloudX(t,i,distance),y=h*(.055+i*.053),s=(.88+(i%3)*.27)*(w<340?1:1.45);
+  const x=dayCloudX(t,i,distance),y=h*(mobile?.055+i*.053:desktopCloudLanes[i]),s=(.88+(i%3)*.27)*(w<340?1:1.45);
   const path=SKY_CLOUDS[i%3];
-  c.globalAlpha=.52-(i%3)*.055;
+  c.globalAlpha=(mobile?.52:.67)-(i%3)*.055;
   poly(path.map(([u,v])=>[x+u*s,y+v*s]),'#e8f6ff');
   c.globalAlpha=.36;
   poly(path.map(([u,v])=>[x+5+u*s*.79,y+v*s*.69]),'#fffaf0');
@@ -591,6 +595,33 @@ function platform(ts,anchor,rail){
   return [[x,ground,look,elapsed*6.9,side*direction,.96]]
  }).sort((a,b)=>a[1]-b[1]);
 }
+function tracksideMarkers(anchor,rail){
+ if(mode!=='ride')return;
+ // The marks share the sleepers' world-to-screen scale. They pass under
+ // the screen-space trolley center at the exact distance on the sign.
+ const scale=.77,step=100;
+ const first=Math.max(1,Math.ceil((distance+(18-anchor)/scale)/step));
+ const last=Math.min(35,Math.floor((distance+(w-18-anchor)/scale)/step));
+ if(first>last)return;
+ const y=Math.round(rail);
+ const bright=day>.85;
+ c.save();
+ c.font='bold 7px "Plex Readout", monospace';
+ c.textAlign='center';c.textBaseline='top';
+ c.lineWidth=1.5;c.lineJoin='round';
+ c.strokeStyle=bright?'#533b35':'#251827';
+ c.fillStyle=bright?'#fff1dd':'#eed7cb';
+ for(let index=first;index<=last;index++){
+  const m=index*step,x=Math.round(anchor+(m-distance)*scale);
+  const label=m+' m';
+  c.globalAlpha=index%5===0?.94:.78;
+  c.fillRect(x,y+13,1,5);
+  c.strokeText(label,x,y+21);
+  c.fillText(label,x,y+21);
+ }
+ c.restore();
+}
+
 function frame(ts){
  if(ts>nextTime){
   phase=sceneTime(new Date());
@@ -644,6 +675,7 @@ function frame(ts){
  box(0,rail+2,w,2,day>.5?'#ecb78c':'#dcb3a0');box(0,rail+8,w,2,day>.5?'#644a62':'#6b4a64');
  for(let j=0;j<90;j++){const x=((rnd(j+29)*w*1.3-dx*.94)%(w*1.3)+w*1.3)%(w*1.3);const y=rail+19+rnd(j+12)*(h-rail-18);if(x<w)box(x,y,2+rnd(j+6)*9,1+rnd(j+150),j%5?'#e5a99322':'#31152e44')}
  if(mode!=='home')box(0,0,w,h,'rgba(21,15,34,'+idleWash+')');
+ tracksideMarkers(anchor,rail);
  // Lights and weather are drawn after the scenery wash, not dimmed with the buildings.
  ambient(ts,scenery,rail,anchor);
  const entering=openingCoach(ts,anchor);

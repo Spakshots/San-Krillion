@@ -616,3 +616,15 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
   height:max(1px,env(safe-area-inset-bottom,0px));background:var(--platform-edge,#382738)
  }
 }
+
+/* Keep the missing-answer disclosure immediately under the per-stop score. */
+.missing-answer{text-align:center;margin:0 auto 7px;max-width:26rem}
+.missing-answer-toggle{display:inline-block;background:none;border:0;padding:7px 12px;color:#ecd9df;text-decoration:underline;text-underline-offset:3px;font:600 13px/1.2 var(--readout)}
+.missing-answer-toggle[hidden],.missing-answer-form[hidden]{display:none}
+.missing-answer-toggle:focus-visible{outline:2px solid #fff;border-radius:4px}
+.missing-answer-entry{display:flex;gap:6px;margin:5px 0 4px}
+.missing-answer-entry input{min-width:0;flex:1 1 0;border:1px solid #bbaeb7;border-radius:6px;background:#191520;color:#fff;padding:8px;font:500 16px/1.2 var(--readout)}
+.missing-answer-entry .btn{min-height:40px;padding:5px 11px}
+.missing-answer-form small,.missing-answer-status{color:#eadde3;font:500 12px/1.25 var(--readout)}
+.missing-answer-status{margin:5px 0 0}
+.missing-answer-status:empty{display:none}

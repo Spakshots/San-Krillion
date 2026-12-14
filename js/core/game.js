@@ -2,6 +2,7 @@
 'use strict';
 const M=Mesa,$=s=>document.querySelector(s),main=$('#main');
 const scoreApi=globalThis.SAN_SCORE_API||'./api/daily-comparison';
+const suggestionApi=new URL('suggestions',new URL(scoreApi,location.href)).href;
 const KEY='mesa-rare-v2', EPOCH='2026-12-13', DEPTH_DAY='2026-12-15', STOP_MS=25000;
 const bankFor=r=>r.mode==='practice'?(r.edition>=4?WEEK_BANK:r.edition===3?BANK_V3:BANK):(r.day>=DEPTH_DAY?WEEK_BANK:BANK);
 const questionTier=(q,n)=>q?.sprint?SAN_SPRINT.tier(n):M.badge(n);
@@ -138,13 +139,19 @@ function renderRound(focusInput=false){
  <p class="guess-reveal">${r.points?'“'+html(answerLabel(r))+'”':r.reason==='time'?'Time’s up':'Stop skipped'}</p>
  <p class="score-lift"><span class="visually-hidden">+${r.points} points, ${M.rideDistance(r.points)} meters</span><span class="bigpoints" aria-hidden="true">+<b class="stamp-numeric">${r.points}</b> PTS</span><span class="gain" aria-hidden="true">${r.points?'+'+M.rideDistance(r.points)+' m':'0 m'}</span></p>
  <p class="tier-comment">${MesaEmblems.copy(r.points)}</p></div>
+ <div class="missing-answer"><button type="button" class="missing-answer-toggle" aria-expanded="false" aria-controls="missing-answer-form">Missing something?</button>
+ <form id="missing-answer-form" class="missing-answer-form" hidden>
+  <label class="visually-hidden" for="missing-answer-text">What’s missing from this question?</label>
+  <div class="missing-answer-entry"><input id="missing-answer-text" name="suggestion" required minlength="3" maxlength="240" placeholder="What answer should count?" autocomplete="off" aria-describedby="missing-answer-note"><button type="submit" class="btn">Send</button></div>
+  <small id="missing-answer-note">If you can, include a public source. No personal info.</small>
+ </form><p class="missing-answer-status" role="status"></p></div>
  <div class="buttons"><button class="btn primary" id="advance" data-go="advance" data-label="${s.idx===6?'See final ticket':'Next question'}" ${willWait?'data-waiting disabled':''}>${willWait?'Rolling…':s.idx===6?'See final ticket':'Next question'}</button></div></div>`:'';
  const hud=`<div class="round-hud"><div class="round-key"><h1 class="round-label">STOP ${s.idx+1}/7</h1><span class="visually-hidden">${modeName} · ${html(zone(z)[1])}</span>${track(s)}</div>
  <div class="ride-meters"><span class="score-pill" id="live-score">${M.score(s.rows)} pts</span><span class="score-pill" id="live-height">${M.distanceLabel(z)}</span></div></div>`;
  const body=s.reveal?`<div class="ride-inner">${hud}<div class="ride-space" aria-hidden="true"></div><article class="panel ride-panel ticket-revealed">${reveal}</article></div>`:`<div class="ride-inner stage-layout">${hud}${prompt}${dock}</div>`
  mount(ride(body,s.reveal?(r?.points===100?'revealing deep-ticket':'revealing'):'answering',z),s.mode==='archive'?'archive':'play',false);
  window.scrollTo(0,0);
- if(s.reveal){if(r?.points&&willWait)animateReward(r,band);if(!willWait&&!dialog.open)$('#advance').focus({preventScroll:true});return}
+ if(s.reveal){bindMissingAnswer(q.id);if(r?.points&&willWait)animateReward(r,band);if(!willWait&&!dialog.open)$('#advance').focus({preventScroll:true});return}
  const f=$('#guess-form');f.addEventListener('submit',e=>{e.preventDefault();submit()});const entry=$('#guess');entry.addEventListener('input',clearCorrection);
  entry.addEventListener('keydown',e=>{
   if(!suggestions.length)return;
@@ -153,6 +160,29 @@ function renderRound(focusInput=false){
  });
  if(s.deadline){tick();if(!state.reveal)timer=setInterval(tick,150)}
  if(!s.reveal&&(focusInput||matchMedia('(any-pointer:fine)').matches)&&entry.isConnected){entry.focus({preventScroll:true});}
+}
+function bindMissingAnswer(question){
+ const toggle=$('.missing-answer-toggle'),form=$('#missing-answer-form'),field=$('#missing-answer-text'),status=$('.missing-answer-status');
+ const send=form.querySelector('button[type="submit"]');
+ toggle.addEventListener('click',()=>{
+  const open=form.hidden;form.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+  if(open)field.focus({preventScroll:true});
+ });
+ field.addEventListener('input',()=>field.setCustomValidity(''));
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(send.disabled)return;
+  const suggestion=field.value.trim();
+  if(suggestion.length<3){field.setCustomValidity('Enter at least 3 characters.');field.reportValidity();return}
+  send.disabled=true;status.textContent='Sending…';
+  try{
+   const response=await fetch(suggestionApi,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,suggestion}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw Error(response.status===429?'Submission limit reached. Try again tomorrow.':'Couldn’t send just now. Try again.');
+   if(!(await response.json()).ok)throw Error('Couldn’t send just now. Try again.');
+   form.reset();form.hidden=true;toggle.hidden=true;status.textContent='Thanks. Suggestion sent.';
+   if(!$('#advance')?.disabled)$('#advance')?.focus({preventScroll:true});
+  }catch(e){status.textContent=e.message.startsWith('Submission limit')?e.message:'Couldn’t send just now. Try again.';}
+  finally{send.disabled=false;}
+ });
 }
 function animateReward(r,band){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
