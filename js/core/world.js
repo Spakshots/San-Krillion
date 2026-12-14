@@ -99,11 +99,14 @@ function leavePassenger(){
  if(!onboard.size)return false;
  const slots=[...onboard];onboard.delete(slots[Math.floor(Math.random()*slots.length)]);return true;
 }
-function drawPassengers(x,y){
+// Occupied seats are the only marks inside the six cabin windows.
+function drawPassengers(){
  for(const id of onboard){
   const offset=cabinWindows[id%cabinWindows.length];
-  const u=x+offset+(id<cabinWindows.length?3:7);
-  box(u-1,y-27,4,4,'#742038');box(u,y-27,2,3,'#ff526e');box(u,y-27,1,1,'#ffc1b7');
+  const u=offset+(id<cabinWindows.length?2:6);
+  box(u,-28,3,5,'#66192f');
+  box(u,-28,3,3,day>.45?'#ff9ea8':'#df3353');
+  box(u,-28,1,1,'#ffe0d9');
  }
 }
 function holdDoors(ts,until){
@@ -134,7 +137,6 @@ function coach(x,y,rolling,open=0){
  for(const u of doorShift>1?cabinWindows:[-55,-41,-27,-9,2,16,30,44]){
   box(u,-31,11,11,'#452942');box(u+1,-30,9,9,day>.45?'#596c81':'#fbcb83');
   box(u+1,-29,8,1,day>.45?'#a5babd':'#ffe2ac');
-  if(u%2)box(u+3,-25,2,3,day>.45?'#354458':'#b57e70');
  }
  box(-64,-29,4,12,'#734857');box(60,-29,4,11,'#b37a79');box(63,-14,3,3,day>.6?'#ffd9a0':'#fff1bd');
  box(-67,-13,3,3,'#f17d81');box(-57,-7,8,2,'#d49689');box(51,-7,8,2,'#d49689');
@@ -709,7 +711,10 @@ function frame(ts){
  coach(coachX,coachY,rolling||starting||entering.rolling,open);
  c.globalAlpha=1;
  coachArrival(ts,anchor,rail-2);
- drawPassengers(coachX,coachY);
+ if(entering.phase!=='waiting'){
+  c.save();c.translate(Math.round(coachX),Math.round(coachY));
+  drawPassengers();c.restore();
+ }
  for(const p of passengers)drawBoarder(p);
  for(const riderPose of liftedPeople)rider(...riderPose);
  canvas.dataset.onboard=String(onboard.size);
