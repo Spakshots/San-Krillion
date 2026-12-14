@@ -268,7 +268,7 @@ function routeLog(r){
   return `<li style="--ink:${row.points?band.color:'#a5afc2'}">
    <details class="stop-entry" name="answer-stops" data-stop="${i}">
     <summary class="stop-summary"><span class="simple-log-number">${i+1}</span>
-     <span class="stop-copy"><span class="simple-log-question" title="${html(q?.q||place)}">${html(q?.q||place)}</span><span class="stop-guess">${html(picked)} <span class="stop-chevron" aria-hidden="true">⌄</span></span></span>
+     <span class="stop-copy"><span class="simple-log-question" title="${html(q?.q||place)}">${html(q?.q||place)}</span><span class="stop-guess">${html(picked)}</span></span>
      <span class="simple-log-tier">${row.points?MesaEmblems.icon(band.points):''}${why}</span><strong class="stop-points">+${row.points}</strong></summary>
     <div class="score-disclosure-body"><div class="answer-explorer" data-explorer></div></div>
    </details>

@@ -388,8 +388,6 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 .stop-copy{display:grid;min-width:0;gap:3px}
 .stop-copy .simple-log-question{display:block;font-size:11px;color:#b7c4d8}
 .stop-guess{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#f4f5fa}
-.stop-chevron{display:inline-block;color:#aab7cb;font-size:13px;line-height:1;transform-origin:center}
-.stop-entry[open] .stop-chevron{transform:rotate(180deg)}
 .stop-summary:hover .stop-guess{color:#ffdb9d}
 .stop-summary:focus-visible{outline:2px solid #eaf3ff;outline-offset:2px}
 .answer-explorer{padding:8px 4px 12px 22px}
@@ -419,8 +417,6 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  .answer-categories button{min-height:30px}
 }
 @media(prefers-reduced-motion:no-preference){
- .stop-chevron{transition:transform .24s cubic-bezier(.22,.72,.26,1)}
- .stop-entry[data-folding="closed"] .stop-chevron{transform:rotate(0)}
 }
 .answer-categories button:focus-visible,.answer-search:focus-visible,.explorer-more:focus-visible{outline:2px solid #eff4ff;outline-offset:2px}
 
@@ -597,3 +593,7 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 /* The three baked home scene plates supply their own light; never tint them again. */
 .home-view #mesa-world{filter:none}
 .home-view .title-shade{background:none}
+
+/* Scorecard disclosures stay interactive without directional markers. */
+.simple-ticket summary{list-style:none}
+.simple-ticket summary::-webkit-details-marker{display:none}
