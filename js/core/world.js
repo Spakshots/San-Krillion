@@ -2,7 +2,7 @@
 const MesaWorld=(()=>{
 'use strict';
 const canvas=document.querySelector('#mesa-world'),c=canvas.getContext('2d',{alpha:false}),mq=matchMedia('(prefers-reduced-motion: reduce)');
-const plates={Day:'world-day-clean.webp',Sunset:'world-night-clean.webp',Night:'world-midnight.webp'};
+const plates={Day:'world-day-clean.webp',Sunset:'world-night-clean.webp',Night:'world-night-clean.webp'};
 const atlases=new Map();
 let phase='Night';
 function currentPlate(){
@@ -28,43 +28,26 @@ function size(){
 }
 const box=(x,y,a,b,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),Math.ceil(a),Math.ceil(b))};
 function poly(points,f){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fillStyle=f;c.fill()}
-function coach(ts,x,y,rolling){
- const dark=phase==='Night'?1:phase==='Sunset'?.56:.10;
- const settle=arrivalAt===null||mq.matches?-1:(ts-arrivalAt-INTRO_DELAY-INTRO_ROLL)/1000;
+function coach(x,y,rolling){
  c.save();c.translate(Math.round(x),Math.round(y));
- const shadow=c.createRadialGradient(0,1,4,0,1,75);
- shadow.addColorStop(0,'#1b132baa');shadow.addColorStop(1,'#1b132b00');
- poly([[-76,1],[-66,-3],[67,-3],[77,1],[65,4],[-65,4]],shadow);
- // Clip the soft beam to a tapered shape that follows the actual lamp.
- const flash=settle>.27&&settle<.89?Math.sin((settle-.27)/.62*Math.PI):0;
- const beam=c.createRadialGradient(65,-14,0,65,-14,33);
- const beamAlpha=.11*dark+.15*flash+.05*(rolling?dark:0);
- beam.addColorStop(0,'rgba(255,228,157,'+beamAlpha+')');
- beam.addColorStop(.3,'rgba(246,179,97,'+(beamAlpha*.55)+')');beam.addColorStop(1,'rgba(246,179,97,0)');
- poly([[63,-17],[70,-16],[101,-3],[98,7],[74,1],[64,-10]],beam);
  // The trolley sprite never tilts: both bogies stay level on the rail.
  box(-66,-6,131,6,'#231427');box(-47,-1,18,3,'#231427');box(29,-1,18,3,'#231427');box(-45,0,13,4,'#40243c');box(31,0,13,4,'#40243c');
  poly([[-68,-7],[-68,-28],[-62,-36],[-51,-42],[53,-42],[61,-37],[68,-29],[68,-7]],'#35172c');
  poly([[-65,-9],[-65,-27],[-59,-34],[-48,-39],[51,-39],[58,-35],[65,-28],[65,-9]],'#bd273b');
- poly([[-62,-29],[-56,-36],[51,-36],[59,-31],[62,-18],[-62,-18]],color([217,77,81],[163,57,66],dark));
+ box(-62,-34,125,2,'#e87462');box(-60,-31,120,15,'#d94951');
  box(-61,-14,122,5,'#8d2237');box(-65,-17,131,2,'#f39770');
  box(-60,-9,121,2,'#5e2840');box(-50,-41,101,2,'#ec8b68');
  box(-13,-38,26,26,'#971e39');box(-11,-35,22,21,'#e25a55');box(-1,-35,2,23,'#88213c');
- const windows=[-55,-41,-27,-9,2,16,30,44];
- windows.forEach((u,i)=>{
-  const age=(settle-.055-i*.06)/.34;
-  const wake=age>0&&age<1?Math.sin(age*Math.PI)*.42:0;
-  const light=clamp(dark*.82+wake);
-  poly([[u,-23],[u,-29],[u+2,-31],[u+8,-31],[u+10,-29],[u+10,-23],[u+8,-21],[u+2,-21]],'#452942');
-  poly([[u+1,-24],[u+1,-29],[u+3,-30],[u+7,-30],[u+9,-28],[u+9,-23],[u+2,-22]],color([73,99,118],[251,205,125],light));
-  box(u+3,-29,4,1,color([141,168,174],[255,237,174],light));
-  if(i%2===0)box(u+3,-25,2,2,color([48,60,83],[180,115,69],light));
- });
- box(-64,-29,4,12,'#734857');box(60,-29,4,11,'#b37a79');poly([[62,-14],[64,-17],[66,-16],[66,-13],[64,-12]],color([242,187,110],[255,242,178],clamp(dark+flash)));
+ for(const u of [-55,-41,-27,-9,2,16,30,44]){
+  box(u,-31,11,11,'#452942');box(u+1,-30,9,9,day>.45?'#596c81':'#fbcb83');
+  box(u+1,-29,8,1,day>.45?'#a5babd':'#ffe2ac');
+  if(u%2)box(u+3,-25,2,3,day>.45?'#354458':'#b57e70');
+ }
+ box(-64,-29,4,12,'#734857');box(60,-29,4,11,'#b37a79');box(63,-14,3,3,day>.6?'#ffd9a0':'#fff1bd');
  box(-67,-13,3,3,'#f17d81');box(-57,-7,8,2,'#d49689');box(51,-7,8,2,'#d49689');
  box(-34,-39,14,2,'#ffd39c');box(26,-39,14,2,'#f2b482');
  poly([[-9,-42],[0,-53],[6,-53],[0,-43]],'#533447');box(-2,-55,15,2,'#8c697b');
- if(rolling&&!mq.matches){for(let i=0;i<5;i++){const d=(ts/(17+i*2)+i*6)%25;box((i%2?-48:40)-d,-1+Math.floor(rnd(i+97)*3),1,1,'rgba(255,192,116,'+(.33*(1-d/25))+')')}}
+ if(rolling){for(let i=0;i<10;i++){const d=((performance.now()/(18+i)+i*5)%27);box(-66-d,3+rnd(i+97)*7,2,1,i%3?'#c3937d83':'#ffc97abd')}}
  c.restore()
 }
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -74,7 +57,7 @@ function skyRGB(p){
  const horizon=smooth(p/.58);
  if(phase==='Day')return [78+104*p,142+68*p,198+38*p];
  if(phase==='Sunset')return [105+150*horizon,58+100*horizon,122+23*horizon];
- return [12+28*horizon,21+40*horizon,49+54*horizon];
+ return [25+55*p,20+18*p,54+16*p];
 }
 function sky(t){
  for(let y=0;y<h;y+=3){const rgb=skyRGB(clamp(y/h));box(0,y,w,3,color(rgb,rgb,0))}
@@ -192,6 +175,7 @@ function ambient(ts,scene,rail,anchor){
    const light=(1-day)*(.12+.40*lampPulse(i,.09));
    glow(x,y,13+i%4,light);
   }
+  glow(anchor+64,rail-15,16,(1-day)*(.36+.07*Math.sin(t*1.3)));
  }
  if(scene&&mode==='home'){
   // Snap the halo to the actual front-arcade and passage lanterns in the art.
@@ -213,6 +197,26 @@ function ambient(ts,scene,rail,anchor){
   box(x,y,i%7===0?2:1,1,'rgba(255,224,167,'+b+')');
   if(i%7===0&&day<.55)glow(x,y,4,b*.29)
  }
+}
+function coachArrival(ts,x,y){
+ if(arrivalAt===null||mode!=='home'||mq.matches)return;
+ const t=(ts-arrivalAt-INTRO_DELAY-INTRO_ROLL)/1000;
+ if(t>1.04){arrivalAt=null;return}
+ if(t<0)return;
+ const windows=[-55,-41,-27,-9,2,16,30,44];
+ for(let i=0;i<windows.length;i++){
+  const age=(t-.085-i*.061)/.34;
+  const a=age>0&&age<1?Math.sin(age*Math.PI)*.67:0;
+  if(!a)continue;
+  c.globalAlpha=a;box(x+windows[i]+1,y-30,9,9,'#fff4c7');
+  c.globalAlpha=a*.17;box(x+windows[i]-2,y-32,15,13,'#ffd690');
+ }
+ const lamp=clamp((t-.42)/.57);
+ if(lamp>0&&lamp<1){
+  c.globalAlpha=Math.sin(lamp*Math.PI)*.48;
+  box(x+63,y-15,4,4,'#fff9d8');box(x+60,y-13,11,1,'#fff0ac');
+ }
+ c.globalAlpha=1;
 }
 const people=[
  ['#a65c68','#3d3046','#f0bb97','#553448','#b98b55'],
@@ -468,8 +472,9 @@ function frame(ts){
   c.restore();
  }
  if(mode!=='utility'){c.globalAlpha=mode==='home'?(platformPeople.length?1:.96):.89}
- coach(ts,entering.x+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting||entering.rolling);
+ coach(entering.x+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting||entering.rolling);
  c.globalAlpha=1;
+ coachArrival(ts,anchor,rail-2);
  for(const riderPose of liftedPeople)rider(...riderPose);
  canvas.dataset.draggingWalker=heldWalker?'yes':'no';
  canvas.dataset.platformWalkers=String(platformPeople.filter(([x])=>x>0&&x<w&&Math.abs(x-anchor)>67).length);
