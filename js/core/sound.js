@@ -31,15 +31,15 @@ function bellSamples(sampleRate){
  if(peak>0)for(let i=0;i<data.length;i++)data[i]*=.64/peak;
  return data
 }
-const arrivalTail=.91;
+const arrivalTail=.78,arrivalPitch=493.8833; // B4, a bright but distinct arrival bell.
 function harborBell(sampleRate){
  const data=new Float32Array(Math.round(sampleRate*arrivalTail));
- const partials=[[1,.62,.31],[2.11,.24,.22],[2.82,.13,.165],[4.07,.085,.084],[5.29,.043,.052]];
+ const partials=[[1,.62,.26],[2.11,.27,.18],[2.82,.12,.135],[4.07,.067,.073],[5.29,.033,.044]];
  let peak=0;
  for(let i=0;i<data.length;i++){
   const t=i/sampleRate,attack=1-Math.exp(-t/.0024),fade=Math.min(1,(arrivalTail-t)/.09);
   let sample=0;
-  for(const [ratio,amp,decay] of partials)sample+=amp*Math.exp(-t/decay)*Math.sin(2*Math.PI*304*ratio*t);
+  for(const [ratio,amp,decay] of partials)sample+=amp*Math.exp(-t/decay)*Math.sin(2*Math.PI*arrivalPitch*ratio*t);
   data[i]=sample*attack*fade;peak=Math.max(peak,Math.abs(data[i]));
  }
  if(peak>0)for(let i=0;i<data.length;i++)data[i]*=.76/peak;
@@ -89,13 +89,13 @@ function play(kind,points=0){
     end=Math.max(end,offset+tail/playbackRate+.04)
    }
    if(kind==='arrive'){
-    // Lower cast-brass arrival bell: two measured, clearly separated strikes.
+    // A bright cast-brass double ring, distinct from the next-stop chime.
     if(!arrivalBuffer){
      const samples=harborBell(audio.sampleRate);
      arrivalBuffer=audio.createBuffer(1,samples.length,audio.sampleRate);
      arrivalBuffer.getChannelData(0).set(samples);
     }
-    strike(0,0,.82,arrivalBuffer,arrivalTail);strike(.252,0,.67,arrivalBuffer,arrivalTail);
+    strike(0,0,.80,arrivalBuffer,arrivalTail);strike(.231,0,.69,arrivalBuffer,arrivalTail);
     document.documentElement.dataset.bellSource='tuned';
    }else if(kind==='depart'){
     // The raised signal hangs briefly, then drops toward the low traction tone.

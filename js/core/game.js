@@ -23,27 +23,34 @@ function stop(){clearInterval(timer);timer=null}
 function midnightAfter(now){const start=+now,d=M.cityDate(now);let lo=start,hi=start+27*3600000;while(hi-lo>1000){const mid=Math.floor((lo+hi)/2);if(M.cityDate(new Date(mid))===d)lo=mid;else hi=mid}return hi}
 let homeDay='',resetAt=0,playedEntrance=false;
 function homeClock(){const target=$('#rollover');if(!target)return;const now=new Date(),day=M.cityDate(now);if(homeDay!==day){homeDay=day;resetAt=midnightAfter(now);if(target.dataset.day!==day){home(false);return}}const sec=Math.max(0,Math.round((resetAt-now)/1000));target.textContent='Next route in '+[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(x=>String(x).padStart(2,'0')).join(':')}
-function home(focus=true){
- stop();MesaWorld.to(0);const d=today(),done=db.results[d],pending=db.pending?.day===d,ready=!done&&!pending;
- const intro=!playedEntrance&&!matchMedia('(prefers-reduced-motion: reduce)').matches;playedEntrance=true;
- mount(`<section class="title-screen${intro?' scene-first-load':''}" aria-label="San Krillion title screen">
- <div class="title-shade" aria-hidden="true"></div>
- <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1><span class="visually-hidden">San Krillion</span><img src="./assets/art/title.svg?v=scarlet-white" alt="" width="852" height="84"></h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
- <div class="scene-bottom"><form id="board-form" class="boarding"><button class="board-button${ready?' board-ready':''}" type="submit">${done?'View today’s score':pending?'Resume daily':'Begin Ride'}</button></form>
- <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button><button class="scene-how arrival-replay" id="hear-trolley" type="button" aria-label="Hear trolley: replay the arrival with sound"><span aria-hidden="true">♪</span> Hear trolley</button></div>
- <p class="scene-credits" id="rollover" data-day="${d}">New route at midnight Pacific.</p></div></section>`,'play',focus,true);
- if(intro){
-  const view=$('.scene-first-load');document.body.classList.add('first-load');
+function revealFirstArrival(view){
+ function launch(){
+  if(document.visibilityState==='hidden'&&view?.isConnected)return;
+  document.removeEventListener('visibilitychange',launch);
+  if(!view?.isConnected)return;
+  view.classList.add('scene-first-load');document.body.classList.add('first-load');
   if(prefs.sound){
-   // Browsers that require an activation can unlock on a tap or key during the roll-in.
    const unlock=new AbortController(),arm=e=>{if(e.isTrusted&&prefs.sound)MesaSfx.arm()};
    for(const type of ['pointerup','keydown'])document.addEventListener(type,arm,{capture:true,signal:unlock.signal});
    setTimeout(()=>unlock.abort(),1600);
    MesaSfx.arm();
   }
-  MesaWorld.arrive(()=>{if(view?.isConnected&&prefs.sound&&!dialog.open)MesaSfx.play('arrive')});
-  setTimeout(()=>{view?.classList.remove('scene-first-load');document.body.classList.remove('first-load')},1050);
+  MesaWorld.arrive(()=>{if(view.isConnected&&prefs.sound&&!dialog.open)MesaSfx.play('arrive')});
+  setTimeout(()=>{view.classList.remove('scene-first-load');document.body.classList.remove('first-load')},1050);
  }
+ if(document.visibilityState==='hidden')document.addEventListener('visibilitychange',launch);
+ else launch();
+}
+function home(focus=true){
+ stop();MesaWorld.to(0);const d=today(),done=db.results[d],pending=db.pending?.day===d,ready=!done&&!pending;
+ const intro=!playedEntrance&&!matchMedia('(prefers-reduced-motion: reduce)').matches;playedEntrance=true;
+ mount(`<section class="title-screen" aria-label="San Krillion title screen">
+ <div class="title-shade" aria-hidden="true"></div>
+ <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1><span class="visually-hidden">San Krillion</span><img src="./assets/art/title.svg?v=scarlet-white" alt="" width="852" height="84"></h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
+ <div class="scene-bottom"><form id="board-form" class="boarding"><button class="board-button${ready?' board-ready':''}" type="submit">${done?'View today’s score':pending?'Resume daily':'Begin Ride'}</button></form>
+ <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button><button class="scene-how arrival-replay" id="hear-trolley" type="button" aria-label="Hear trolley: replay the arrival with sound"><span aria-hidden="true">♪</span> Hear trolley</button></div>
+ <p class="scene-credits" id="rollover" data-day="${d}">New route at midnight Pacific.</p></div></section>`,'play',focus,true);
+ if(intro)revealFirstArrival($('.title-screen'));
  $('#hear-trolley').addEventListener('click',e=>{
   const button=e.currentTarget;
   // Arm synchronously on the trusted click; replay only the arrival sound, even if other cues are muted.
