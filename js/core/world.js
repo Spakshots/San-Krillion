@@ -3,7 +3,7 @@ const MesaWorld=(()=>{
 'use strict';
 const canvas=document.querySelector('#mesa-world'),c=canvas.getContext('2d',{alpha:false}),mq=matchMedia('(prefers-reduced-motion: reduce)');
 const nightArt=new Image(),dayArt=new Image();nightArt.src='./assets/art/world-night.webp';dayArt.src='./assets/art/world-day.webp';
-let w=480,h=300,distance=0,until=0,motion=null,day=0,goal=0,mode='home',mixView=1,at=0,nextTime=0,burst=null,arrivalAt=null,departureAt=null,idleWash=.05;
+let w=480,h=300,distance=0,until=0,motion=null,day=0,goal=0,mode='home',mixView=1,at=0,nextTime=0,burst=null,arrivalAt=null,departureAt=null,platformReadyAt=null,idleWash=.05;
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
 const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')';
 const rnd=(i)=>{let n=Math.imul(i|0,0x85ebca6b)^0x9e3779b9;n=Math.imul(n^(n>>>16),0xc2b2ae35);return ((n^(n>>>13))>>>0)/4294967296};
@@ -172,20 +172,23 @@ function rider(x,y,tone,gait,facing,alpha){
  c.restore();
 }
 const platformWalks=[
- // Side of the car, direction, walkway, speed, and offset in the loop.
- [-1, 1,1,17,.02],[1,-1,1,15,.25],
- [1, 1,0,16,.40],[-1,-1,0,14,.59],
- [-1,1,2,15,.73],[1,-1,2,17,.89]
+ // Side, direction, path, walking speed, and entry delay after the camera settles.
+ [-1, 1,1,17,.32],[1,-1,1,15,.86],
+ [1, 1,0,16,1.74],[-1,-1,0,14,2.25],
+ [-1,1,2,15,3.0],[1,-1,2,17,3.72]
 ];
 function platform(ts,anchor,rail){
- if(mode!=='home')return [];
+ if(mode!=='home'||motion||distance>.2||mixView<.995){platformReadyAt=null;return []}
+ if(platformReadyAt===null)platformReadyAt=ts+360;
+ const time=(ts-platformReadyAt)/1000;
+ if(time<0)return [];
  // Match the drawn top edge of the platform for every walker.
  const ground=Math.round(rail+1);
  if(mq.matches)return [[anchor-77,ground,1,0,1,.9],[anchor+79,ground,2,0,-1,.9]];
- const time=ts/1000,outside=anchor+12,inside=31,length=outside-inside;
- return platformWalks.flatMap(([side,direction,lane,speed,offset],look)=>{
-  if(w<260&&lane===2)return [];
-  const widthTime=length/speed,loop=widthTime+2.8,elapsed=inRange(time+offset*loop,loop);
+ const outside=anchor+12,inside=31,length=outside-inside;
+ return platformWalks.flatMap(([side,direction,lane,speed,delay],look)=>{
+  if(time<delay||(w<260&&lane===2))return [];
+  const widthTime=length/speed,loop=widthTime+2.8,elapsed=inRange(time-delay,loop);
   if(elapsed>=widthTime)return [];
   const d=inside+speed*(direction>0?elapsed:widthTime-elapsed),x=anchor+side*d;
   // Never pop the sprite in or out in view: endpoints are behind the car or offscreen.
@@ -266,7 +269,7 @@ function frame(ts){
  canvas.dataset.distance=String(Math.round(distance));canvas.dataset.moving=String(rolling);
  const label=document.getElementById('live-height');if(label)label.textContent=Mesa.distanceLabel(Math.round(distance));
  const marker=document.getElementById('altitude-marker');if(marker)marker.style.left=(4+92*clamp(distance/3500))+'%';
- canvas.dataset.platform=mode==='home'?(mq.matches?'still':'boarding'):'off';
+ canvas.dataset.platform=mode!=='home'?'off':platformReadyAt===null||ts<platformReadyAt?'settling':mq.matches?'still':'boarding';
  if(!rolling){const next=document.querySelector('[data-go="advance"][data-waiting]');if(next){next.disabled=false;next.removeAttribute('data-waiting');next.textContent=next.dataset.label;if(!document.activeElement||document.activeElement===document.body)next.focus({preventScroll:true});}}
 }
 function loop(t){frame(t);requestAnimationFrame(loop)}
@@ -274,5 +277,5 @@ size();addEventListener('resize',size,{passive:true});requestAnimationFrame(loop
 function to(target){target=clamp(target,0,3500);if(motion&&motion.to===target)return Math.max(0,Math.ceil(until-performance.now()));
  const delta=Math.abs(target-distance);if(delta<.2||mq.matches){distance=target;motion=null;until=0;return 0}
  const ms=clamp(550+delta*1.35,690,1530),now=performance.now();until=now+ms;motion={from:distance,to:target,start:now,ms};return ms}
-return {to,arrive(){if(!mq.matches)arrivalAt=performance.now()},depart(){if(!mq.matches)departureAt=performance.now()},view(v){mode=v;if(v==='home'){burst=null;departureAt=null}else arrivalAt=null},isMoving:()=>!!motion,feedback(points,ink,score){burst={points,ink,score,at:performance.now()}}};
+return {to,arrive(){if(!mq.matches)arrivalAt=performance.now()},depart(){if(!mq.matches)departureAt=performance.now()},view(v){mode=v;if(v==='home'){burst=null;departureAt=null}else{arrivalAt=null;platformReadyAt=null}},isMoving:()=>!!motion,feedback(points,ink,score){burst={points,ink,score,at:performance.now()}}};
 })();
