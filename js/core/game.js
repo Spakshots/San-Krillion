@@ -274,9 +274,9 @@ function submit(){
  const inp=$('#guess'),v=inp.value.trim(),key=M.norm(v);
  if(!key){clearCorrection();$('#feedback').textContent='Type an answer first.';inp.focus();return}
  if(suggestions.length&&key===suggestionKey){acceptCorrection(chosenSuggestion);return}
- const q=current(),a=M.match(q,v);
- if(a){lock(a,'answer',v);return}
- clearCorrection();suggestions=M.suggest(q,v);suggestionKey=key;
+ const q=current(),a=M.match(q,v),short=M.confirmShorthand(q,v,a);
+ if(a&&!short){lock(a,'answer',v);return}
+ clearCorrection();suggestions=short?[short]:M.suggest(q,v);suggestionKey=key;
  if(suggestions.length){drawCorrection();inp.focus({preventScroll:true})}
  else {
   const feedback=$('#feedback');feedback.textContent='Not an answer';
@@ -561,7 +561,7 @@ async function share(){
 function go(id,day){
  switch(id){
  case'help':return $('#help').click();case'sources':return $('#sources').click();
- case'daylight':return info('San Diego daylight','<p>The route follows daylight at SDSU, regardless of your device’s time zone. Right now: <strong>'+(Mesa.sunAngle(new Date())>=-.833?'day':'night')+'</strong>.</p>');
+ case'daylight':return info('San Diego daylight','<p>The route follows daylight at SDSU, regardless of your device’s time zone. The warm twilight backdrop appears at dawn and dusk. Right now: <strong>'+(Mesa.sunAngle(new Date())>=-.833?'day':'night')+'</strong>.</p>');
  case'home':return home();case'daily':return start('daily');case'practice':return start('practice',today(),day===undefined?undefined:Number(day));case'replay':return start('replay',result?.day||today());
  case'choose-practice':return choosePractice();case'archive':return archive();case'stats':return stats();case'past':if(db.results[day]||db.archiveResults?.[day]){result={...(db.results[day]||db.archiveResults[day]),mode:'archive',day};return showResults()}return start('archive',day);
  case'rotating-ticket':if(db.practiceRarityResults?.[day]){result={...db.practiceRarityResults[day],mode:'practice',pack:Number(day),edition:db.practiceRarityResults[day].edition??SAN_RARITY_PRACTICE,timedPractice:true};return showResults()}return stats();

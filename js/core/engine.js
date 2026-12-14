@@ -21,6 +21,17 @@ function questionIndex(q){
  old={count:q.a.length,exact,byLength};questionIndexes.set(q,old);return old
 }
 function match(q,v){const k=norm(v);return k?questionIndex(q).exact.get(k)||null:null}
+function confirmShorthand(q,raw,answer){
+ const short=String(raw).trim().replace(/^the\s+/i,'');
+ // Real building codes and full alternate titles remain exact acceptance.
+ // A single word standing in for a longer label needs player confirmation.
+ if(!/^[\p{L}\p{N}]+$/u.test(short)||short.length<4)return null;
+ const candidate=answer||match(q,short);
+ if(!candidate)return null;
+ const key=norm(short),names=candidate.names[0].match(/[\p{L}\p{N}]+/gu)||[];
+ if(key===norm(candidate.names[0])||names.length<2)return null;
+ return norm(names[0])===key||(key==='frisbee'&&norm(candidate.names[0])==='ultimatefrisbee')?candidate:null;
+}
 function suggest(q,v){
  const key=norm(v),len=key.length;if(len<4||len>70)return [];
  const index=questionIndex(q);if(index.exact.has(key))return [];
@@ -113,5 +124,5 @@ function starLight(seconds,id){
 function score(rows){return rows.reduce((s,r)=>s+r.points,0)}
 function streak(results,today){let day=results[today]?today:shift(today,-1),n=0;while(results[day]){n++;day=shift(day,-1)}return n}
 function summary(day,rows){return `San Krillion #${number(day)} · ${score(rows)}/700\n`+distanceLabel(distance(rows))+' from Hepner Hall\n'+rows.map(r=>badge(r.points).symbol).join('')+'\n7 stops · SDSU deep-cut trivia'}
-scope.Mesa={cityDate,shift,number,norm,dist,match,suggest,tier,badge,rarity,TIERS,route,journeyRoute,questionRoute,rideDistance,distance,distanceLabel,sunAngle,skyWindow,starLight,score,streak,summary};
+scope.Mesa={cityDate,shift,number,norm,dist,match,confirmShorthand,suggest,tier,badge,rarity,TIERS,route,journeyRoute,questionRoute,rideDistance,distance,distanceLabel,sunAngle,skyWindow,starLight,score,streak,summary};
 })(typeof module==='object'?module.exports:globalThis);

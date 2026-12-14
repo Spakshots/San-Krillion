@@ -61,8 +61,9 @@ function liftDaySky(paint,width,height){
  paint.putImageData(frame,0,0);
 }
 function sceneTime(now){
- const sun=Mesa.sunAngle(now),falling=Mesa.sunAngle(new Date(+now+360000))<sun;
- return falling&&sun>=-6&&sun<=6?'Sunset':sun>=-.833?'Day':'Night';
+ const sun=Mesa.sunAngle(now);
+ // The warm twilight artwork bridges both sunrise and sunset.
+ return sun>=-6&&sun<=6?'Sunset':sun>6?'Day':'Night';
 }
 let w=480,h=300,distance=0,until=0,motion=null,day=0,dusk=0,mode='home',mixView=1,at=0,nextTime=0,burst=null,arrivalAt=null,arrivalBell=null,departureAt=null,platformReadyAt=null,idleWash=.05;
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
