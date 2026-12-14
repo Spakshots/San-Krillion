@@ -567,6 +567,61 @@ function organizationAnswerInputs(q){
  }
  return {...q,a,extraSources:[...sources]};
 }
+/* Vendor names and location spellings, checked against public menus. */
+const diningCampusMenu='https://www.eatatsdsu.com/Menu/Our-Menus';
+const campusDiningMap='https://eatatsdsu.com/pdfs/Dining_Locations_Map_Web.pdf';
+const campusVendorNames=[
+ ['The Halal Shack','SDSU Halal Shack|Halal Shack Bell Pavilion'],
+ ['Jamal’s Chicken','SDSU Jamal’s Chicken|Jamal’s Chicken Bell Pavilion'],
+ ['Panda Express','SDSU Panda Express|Panda Express Bell Pavilion'],
+ ['Starbucks','SDSU Starbucks|Starbucks Aztec Student Union'],
+ ['BCB Café','BCB Café SDSU|BCB Love Library'],
+ ['Olive Oil Cafe','SDSU Olive Oil Cafe|Olive Oil Cafe Ellen Ochoa Pavilion'],
+ ['Aztec Market','M Market|SDSU Aztec Market'],
+ ['Oggi’s Pizza Express','Oggi’s Aztec Student Union|Oggi’s SDSU'],
+ ['The Habit Burger Grill','The Habit Aztec Student Union|Habit Burger Grill SDSU'],
+ ['The Habit Burger','The Habit Aztec Student Union|Habit Burger Grill SDSU'],
+ ['Los Primos','Primos Mexican Food and Cantina|Primos Aztec Student Union'],
+ ['Primos Mexican Food and Cantina','Primos Aztec Student Union'],
+ ['Sushi One N Half','Sushi One On Half|Sushi One and a Half'],
+ ['Which Wich','Which Wich Superior Sandwiches'],
+ ['Faculty Staff Club','SDSU Faculty Staff Club'],
+ ['The Grill at Aztec Shops Terrace','Aztec Shops Terrace Grill'],
+ ['University Towers Kitchen','University Towers Dining Hall|UT Kitchen']
+];
+const moreLocalDrinks=[
+ ['https://barakahcoffeehouse.com/','Barakah Coffee House|Barakah Coffee',true],
+ ['https://www.missionbrewcoffee.com/menu/','Mission Brew Coffee|Mission Brew',true],
+ ['https://www.cuppacuppacoffee.com/s/order','Cuppa Cuppa Coffee Company|Cuppa Cuppa|Cuppa Cuppa Coffee Drive-Thru',true],
+ ['https://betterbuzzcoffee.com/pages/mission-gorge-location','Better Buzz Coffee|Better Buzz|Better Buzz Mission Gorge',true],
+ ['https://purepressjuicebar.com/','Pure Press|Pure Press Juice Bar',true],
+ ['https://honeyhavencoffeebar.com/','Honey Haven|Honey Haven Coffee Bar',true],
+ ['https://rbteausa.com/locations','R&B Tea San Carlos|R&B Tea',false]
+];
+function diningAnswerInputs(q){
+ const campus=/^sprint-(?:campusfood|campuscoffee|unionfood|bellfood|blended|campus-good)$/.test(q.id);
+ const drinks=q.id==='sprint-nearby-drinks',food=q.id==='sprint-nearby-dining';
+ if(!campus&&!drinks&&!food)return q;
+ const taken=new Set(q.a.flatMap(r=>r.names.map(norm))),evidence=new Set(q.extraSources||[]);
+ function addNames(values){
+  const newNames=values.filter(n=>{if(taken.has(norm(n)))return false;taken.add(norm(n));return true});
+  return newNames;
+ }
+ const a=q.a.map(row=>{
+  const item=campusVendorNames.find(([name])=>norm(name)===norm(row.names[0]));
+  const alt=item&&campus?addNames(item[1].split('|')):[];
+  if(alt.length){evidence.add(diningCampusMenu);evidence.add(campusDiningMap);return {...row,names:[...row.names,...alt]}}
+  return row;
+ });
+ const rows=drinks||food?moreLocalDrinks.filter(([,,meals])=>drinks||meals):q.id==='sprint-campus-good'?[[diningCampusMenu,'BCB Café|Big City Bagels Cafe|Big City Bagels']]:[];
+ for(const [url,label] of rows){
+  const [name,...alts]=label.split('|');
+  if(taken.has(norm(name)))continue;
+  const names=addNames([name,...alts]);evidence.add(url);
+  a.push({names,points:85,rarity:pointNames[85],source:url});
+ }
+ return {...q,a,extraSources:[...evidence]};
+}
 function finalize(q){
  const ranked=q.a.map((a,i)=>{
   const candidate=norm(title(a)),obvious=a.names.some(n=>editorialGuess.has(norm(n)));
@@ -593,7 +648,7 @@ function save(day,list,i){
  const current=[];
  for(const q of list){
   if(claimed.has(q.id))throw Error('Repeat '+q.id+' ('+day+')');
-  claimed.add(q.id);samePool.add(fingerprint(q));current.push(organizationAnswerInputs(addAthleticArchive(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q)))))))
+  claimed.add(q.id);samePool.add(fingerprint(q));current.push(diningAnswerInputs(organizationAnswerInputs(addAthleticArchive(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q))))))))
  }
  bank.push(...current);
  days[day]={theme:themes[i],ids:current.map(q=>q.id)};
