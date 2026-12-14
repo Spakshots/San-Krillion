@@ -254,16 +254,28 @@ function walkerTarget(e){
 function dragWalker(e){
  if(heldWalker&&e.pointerId===heldWalker.id){
   if(e.buttons===0){dropWalker(e);return}
-  const pt=walkerPoint(e);
-  heldWalker.x=clamp(pt.x+heldWalker.dx,7,w-7);heldWalker.y=clamp(pt.y+heldWalker.dy,19,h-1);
+  const pt=walkerPoint(e),now=performance.now();
+  const x=clamp(pt.x+heldWalker.dx,7,w-7),y=clamp(pt.y+heldWalker.dy,19,h-1);
+  const ms=Math.max(8,now-heldWalker.lastAt),dt=ms/1000;
+  const mix=ms>100?1:.57;
+  heldWalker.vx=lerp(heldWalker.vx,clamp((pt.x-heldWalker.px)/dt,-470,470),mix);
+  heldWalker.vy=lerp(heldWalker.vy,clamp((pt.y-heldWalker.py)/dt,-320,320),mix);
+  heldWalker.x=x;heldWalker.y=y;heldWalker.px=pt.x;heldWalker.py=pt.y;heldWalker.lastAt=now;
  }else if(!heldWalker&&e.pointerType==='mouse'){
   document.body.classList.toggle('platform-grab',!!walkerTarget(e));
  }
 }
 function dropWalker(e){
  if(!heldWalker||e?.pointerId!=null&&heldWalker.id!==e.pointerId)return;
- const d=heldWalker;heldWalker=null;const side=d.x<walkerAnchor?-1:1;
- droppedWalkers.set(d.look,{x:d.x,y:d.y,direction:d.direction,side,at:performance.now()});
+ const d=heldWalker,now=performance.now();heldWalker=null;
+ // An idle hold drops straight down; a fresh drag carries its velocity into flight.
+ const fresh=clamp(1-(now-d.lastAt-32)/155);
+ const vx=d.vx*fresh,vy=clamp(d.vy*fresh,-220,270);
+ const hop=Math.min(138,Math.abs(vx)*.33);
+ droppedWalkers.set(d.look,{
+  x:d.x,y:Math.min(d.y,walkerRail),vx,vy:Math.abs(vx)>120&&Math.abs(vy)<110?Math.min(vy,-hop):vy,
+  direction:d.direction,at:now
+ });
  document.body.classList.remove('platform-grabbing','platform-grab');
 }
 addEventListener('pointerdown',e=>{
@@ -271,30 +283,44 @@ addEventListener('pointerdown',e=>{
  const p=walkerTarget(e);if(!p)return;
  const pt=walkerPoint(e);
  const [x,y,look,,direction]=p;
- heldWalker={id:e.pointerId,look,x,y,direction,dx:x-pt.x,dy:y-pt.y};
+ heldWalker={id:e.pointerId,look,x,y,direction,dx:x-pt.x,dy:y-pt.y,px:pt.x,py:pt.y,lastAt:performance.now(),vx:0,vy:0};
  droppedWalkers.delete(look);document.body.classList.add('platform-grabbing');
  try{e.target.setPointerCapture?.(e.pointerId)}catch{}
  if(e.cancelable)e.preventDefault();
 },true);
 addEventListener('pointermove',dragWalker,{passive:true,capture:true});
 addEventListener('pointerup',dropWalker,true);addEventListener('pointercancel',dropWalker,true);addEventListener('lostpointercapture',dropWalker,true);addEventListener('blur',()=>dropWalker());
+const platformGravity=790;
+function thrownX(d,time,min,max){
+ let x=clamp(d.x,min,max),vx=d.vx;
+ while(time>0&&Math.abs(vx)>.1){
+  const edge=vx<0?min:max,until=(edge-x)/vx;
+  if(until>=time){x+=vx*time;break}
+  x=edge;time-=until;vx*=-.53;
+ }
+ return {x,vx};
+}
 function arrangedWalkers(people,ts,anchor,rail){
  walkerAnchor=anchor;walkerRail=Math.round(rail+1);
  const ground=people.filter(p=>p[2]!==heldWalker?.look&&!droppedWalkers.has(p[2]));
  const air=[];
  if(mode!=='home'||motion||distance>.2||mixView<.995||platformReadyAt===null){walkTargets=[];return {ground,air}}
  for(const [look,d] of droppedWalkers){
-  const min=d.side<0?8:Math.min(w-8,anchor+74),max=d.side<0?Math.max(8,anchor-74):w-8;
-  const land=clamp(d.x,min,max),age=Math.max(0,ts-d.at),duration=mq.matches?0:300;
-  if(age<duration){
-   const t=age/duration;
-   air.push([lerp(d.x,land,smooth(t)),lerp(d.y,walkerRail,t*t),look,0,d.direction,1]);
+  const min=8,max=w-8,y0=Math.min(d.y,walkerRail),height=walkerRail-y0;
+  const flight=mq.matches?0:(Math.sqrt(d.vy*d.vy+2*platformGravity*height)-d.vy)/platformGravity;
+  const age=Math.max(0,(ts-d.at)/1000);
+  if(age<flight){
+   const pos=thrownX(d,age,min,max);
+   const y=y0+d.vy*age+platformGravity*age*age/2;
+   air.push([pos.x,Math.max(18,y),look,0,Math.abs(pos.vx)>5?Math.sign(pos.vx):d.direction,1]);
    continue;
   }
-  const len=max-min,forward=d.direction>0,initial=forward?land-min:2*len-land+min;
-  const offset=len>0?inRange(initial+(mq.matches?0:(age-duration)*.014),2*len):0;
+  const landed=thrownX(d,flight,min,max),len=max-min;
+  const forward=(Math.abs(landed.vx)>5?landed.vx:d.direction)>0;
+  const initial=forward?landed.x-min:2*len-landed.x+min;
+  const offset=len>0?inRange(initial+(mq.matches?0:(age-flight)*14),2*len):0;
   const x=min+Math.min(offset,2*len-offset),direction=offset<len?1:-1;
-  ground.push([x,walkerRail,look,mq.matches?0:(age-duration)*.0069,direction,1]);
+  ground.push([x,walkerRail,look,mq.matches?0:(age-flight)*6.9,direction,1]);
  }
  if(heldWalker)air.push([heldWalker.x,heldWalker.y,heldWalker.look,0,heldWalker.direction,1]);
  walkTargets=ground.filter(p=>p[0]>=0&&p[0]<=w&&Math.abs(p[0]-anchor)>68);
