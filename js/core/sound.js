@@ -104,20 +104,20 @@ function play(kind,points=0){
     tone(231,.233,.040,.41,'sine',106);tone(403,.254,.018,.34,'sine',179);
     document.documentElement.dataset.bellSource='tuned';
    }else if(kind==='door-slide'){
-    // A short, soft scrape of air, with no bell or note.
-    const length=.125,t=now;
+    // Quiet, rounded rush of air as the door slides.
+    const length=.158,t=now;
     if(!brushBuffer){
      brushBuffer=audio.createBuffer(1,Math.round(audio.sampleRate*length),audio.sampleRate);
      const sample=brushBuffer.getChannelData(0);
      for(let i=0;i<sample.length;i++){
-      const u=i/sample.length,attack=Math.min(1,u/.16),release=(1-u)**1.7;
-      sample[i]=(Math.random()*2-1)*attack*release;
+      const u=i/Math.max(1,sample.length-1),envelope=Math.sin(Math.PI*u)**2.1;
+      sample[i]=(Math.random()*2-1)*envelope;
      }
     }
     const brush=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain();
-    brush.buffer=brushBuffer;filter.type='bandpass';filter.Q.value=.67;
-    filter.frequency.setValueAtTime(1720,t);filter.frequency.exponentialRampToValueAtTime(970,t+length);
-    level.gain.value=.155;
+    brush.buffer=brushBuffer;filter.type='bandpass';filter.Q.value=.56;
+    filter.frequency.setValueAtTime(1180,t);filter.frequency.exponentialRampToValueAtTime(700,t+length);
+    level.gain.value=.067;
     brush.connect(filter).connect(level).connect(master);brush.start(t);end=Math.max(end,length+.04);
    }else if(kind==='advance'){
     tone(428,0,.037,.065,'sine',307);
