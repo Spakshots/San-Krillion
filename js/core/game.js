@@ -41,7 +41,24 @@ function home(focus=true){
    setTimeout(()=>unlock.abort(),1600);
    MesaSfx.arm();
   }
-  MesaWorld.arrive(()=>chime('arrive'));
+  function arrival(){
+   if(!view?.isConnected||!prefs.sound||dialog.open)return;
+   if(MesaSfx.play('arrive'))return;
+   // iOS may decline a first-load chime until the player taps. Do not hold up the game.
+   if(view.querySelector('.arrival-replay'))return;
+   const button=document.createElement('button');
+   button.className='scene-how arrival-replay';button.type='button';button.textContent='Hear trolley';
+   button.setAttribute('aria-label','Replay trolley arrival with sound');
+   button.addEventListener('click',()=>{
+    if(!prefs.sound)return;
+    MesaSfx.arm();button.disabled=true;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)MesaSfx.play('arrive');
+    else MesaWorld.arrive(arrival);
+    setTimeout(()=>{button.disabled=false},1600);
+   });
+   view.querySelector('.scene-under')?.append(button);
+  }
+  MesaWorld.arrive(arrival);
   setTimeout(()=>{view?.classList.remove('scene-first-load');document.body.classList.remove('first-load')},1050);
  }
  $('#board-form').addEventListener('submit',e=>{e.preventDefault();e.currentTarget.querySelector('.board-button')?.classList.remove('board-ready');start('daily')});homeClock();flushScores()

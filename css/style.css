@@ -535,3 +535,6 @@ body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
  body::after{content:none}
  .title-screen{min-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 }
+
+.scene-under:has(.arrival-replay){flex-wrap:wrap;row-gap:4px}
+.arrival-replay[disabled]{opacity:.6}

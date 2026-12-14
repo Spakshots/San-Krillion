@@ -1,6 +1,6 @@
 /* An original D-major trolley bell. Only the miss/stop cues use mechanical noise. */
 const MesaSfx=(()=>{
-let audio,bellBuffer;
+let audio,bellBuffer,arrivalBuffer;
 const cues=Object.freeze({
  10:[[0,0,.68],[.173,0,.34]],
  20:[[0,0,.75],[.168,2,.39]],
@@ -30,6 +30,20 @@ function bellSamples(sampleRate){
  }
  if(peak>0)for(let i=0;i<data.length;i++)data[i]*=.64/peak;
  return data
+}
+const arrivalTail=.91;
+function harborBell(sampleRate){
+ const data=new Float32Array(Math.round(sampleRate*arrivalTail));
+ const partials=[[1,.62,.31],[2.11,.24,.22],[2.82,.13,.165],[4.07,.085,.084],[5.29,.043,.052]];
+ let peak=0;
+ for(let i=0;i<data.length;i++){
+  const t=i/sampleRate,attack=1-Math.exp(-t/.0024),fade=Math.min(1,(arrivalTail-t)/.09);
+  let sample=0;
+  for(const [ratio,amp,decay] of partials)sample+=amp*Math.exp(-t/decay)*Math.sin(2*Math.PI*304*ratio*t);
+  data[i]=sample*attack*fade;peak=Math.max(peak,Math.abs(data[i]));
+ }
+ if(peak>0)for(let i=0;i<data.length;i++)data[i]*=.76/peak;
+ return data;
 }
 function arm(){
  try{
@@ -67,16 +81,21 @@ function play(kind,points=0){
     const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain();source.buffer=buf;
     filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.8;level.gain.value=gain;source.connect(filter).connect(level).connect(master);source.start(t);end=Math.max(end,at+length+.04)
    }
-   function strike(offset,semitones,level){
+   function strike(offset,semitones,level,buffer=bellBuffer,tail=duration){
     const playbackRate=2**(semitones/12);
-    const source=audio.createBufferSource(),gain=audio.createGain();source.buffer=bellBuffer;
+    const source=audio.createBufferSource(),gain=audio.createGain();source.buffer=buffer;
     source.playbackRate.value=playbackRate;gain.gain.value=level;
     source.connect(gain).connect(master);source.start(now+offset);
-    end=Math.max(end,offset+duration/playbackRate+.04)
+    end=Math.max(end,offset+tail/playbackRate+.04)
    }
    if(kind==='arrive'){
-    // Two close, unhurried taps on the same streetcar bell as it brakes into the stop.
-    strike(0,0,.56);strike(.184,0,.43);
+    // Lower cast-brass arrival bell: two measured, clearly separated strikes.
+    if(!arrivalBuffer){
+     const samples=harborBell(audio.sampleRate);
+     arrivalBuffer=audio.createBuffer(1,samples.length,audio.sampleRate);
+     arrivalBuffer.getChannelData(0).set(samples);
+    }
+    strike(0,0,.82,arrivalBuffer,arrivalTail);strike(.252,0,.67,arrivalBuffer,arrivalTail);
     document.documentElement.dataset.bellSource='tuned';
    }else if(kind==='depart'){
     // The raised signal hangs briefly, then drops toward the low traction tone.
@@ -102,8 +121,10 @@ function play(kind,points=0){
    document.documentElement.dataset.lastCue=kind==='correct'&&points===100?'san-krillion':kind;
    setTimeout(()=>{master.disconnect();guard?.disconnect()},Math.ceil((end+.10)*1000));
   };
-  if(audio.state==='running')voice();else if(kind!=='arrive')audio.resume().then(()=>{if(audio.state==='running')voice()}).catch(()=>{});
+  if(audio.state==='running'){voice();return true}
+  if(kind!=='arrive')audio.resume().then(()=>{if(audio.state==='running')voice()}).catch(()=>{});
  }catch{}
+ return false;
 }
 if(typeof module!=='undefined')module.exports={bellSamples,cues};
 return {arm,play};
