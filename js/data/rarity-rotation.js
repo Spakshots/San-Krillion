@@ -1,6 +1,7 @@
 /* Editorial rarity rotates by board, not by player, attempt, or device clock. */
 const SAN_RARITY_START='2026-12-15';
 const SAN_RARITY_PRACTICE=5;
+const SAN_SPRINT_EDITION=6;
 const rarityOrders=new WeakMap(),rarityVariants=new WeakMap();
 const rarityDays=new Map(),rarityDayCounts=new Map();
 let rarityLastDay='2026-12-14';
@@ -10,6 +11,8 @@ function rarityHash(value){
  return n>>>0
 }
 function livePracticeRoute(index){
+ const date=SAN_SPRINT_PRACTICE_DATES[index-SAN_SPRINT_FIRST_PRACTICE];
+ if(date)return {edition:SAN_SPRINT_EDITION,ids:SAN_SPRINT.days[date].ids.slice(),date};
  const original=practiceRouteConfig(index);
  return original?{edition:SAN_RARITY_PRACTICE,ids:original.ids}:null
 }
@@ -26,7 +29,7 @@ function rarityOccurrence(id,board){
  while(rarityLastDay<data){
   rarityLastDay=Mesa.shift(rarityLastDay,1);
   const dayCount=new Map();
-  for(const questionId of dailyQuestionIds(rarityLastDay)){
+  for(const questionId of dailyQuestionIds(rarityLastDay,WEEK_BANK,false)){
    const n=rarityDayCounts.get(questionId)||0;
    dayCount.set(questionId,n);rarityDayCounts.set(questionId,n+1)
   }
@@ -51,7 +54,8 @@ function rankedOptions(q){
  return candidates
 }
 function scoredQuestion(q,r){
- const board=rarityBoard(r);if(!q||!board)return q;
+ if(!q||q.sprint)return q;
+ const board=rarityBoard(r);if(!board)return q;
  let cache=rarityVariants.get(q);
  if(!cache){cache=new Map();rarityVariants.set(q,cache)}
  if(cache.has(board))return cache.get(board);

@@ -9,7 +9,17 @@ const MESA_WEEK=Object.freeze({
  '2026-12-21':Object.freeze({theme:'One Last Lap',ids:['week-study-help','clubsport','week-campus-codes','week-local-colleges','week-as-gov','week-food-access','aztec-athlete']})
 });
 for(const entry of Object.values(MESA_WEEK))Object.freeze(entry.ids);
-const WEEK_BANK=Object.freeze([...BANK_V3,...SAN_WEEK_NEW]);
+const SAN_SPRINT_FIRST_PRACTICE=PRACTICE_PACKS.length;
+const SAN_SPRINT_PRACTICE_DATES=Object.keys(SAN_SPRINT.days);
+for(const day of SAN_SPRINT_PRACTICE_DATES)PRACTICE_PACKS.push(SAN_SPRINT.days[day].ids);
+const WEEK_BANK=Object.freeze([...BANK_V3,...SAN_WEEK_NEW,...SAN_SPRINT.bank]);
+function shufflePracticeQuestions(ids,random=Math.random){
+ const ordered=ids.slice();
+ for(let i=ordered.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1));[ordered[i],ordered[j]]=[ordered[j],ordered[i]];
+ }
+ return ordered;
+}
 const TROLLEY_TRIVIA=new Set(['blue','blue-north','blue-south','east','west','trolley','any-trolley','week-transfer-stops','green-downtown','green-mission','orange','orange-east','parking-green']);
 const PRACTICE_REPLACEMENTS=[
  'campusfood','campus2','allmajors','college-streets','halls','arts','sports','courses','libraryspaces','campussports',
@@ -50,7 +60,8 @@ const PEOPLE_SPOTLIGHT = Object.freeze({
  '2026-12-26': [5,'current-cpa-board-26'],
  '2027-01-04': [5,'public-sorority-members-26']
 });
-function dailyQuestionIds(day,bank=WEEK_BANK){
+function dailyQuestionIds(day,bank=WEEK_BANK,season=true){
+ if(season&&SAN_SPRINT.days[day])return SAN_SPRINT.days[day].ids.slice();
  const scheduled=MESA_WEEK[day];
  if(scheduled)return scheduled.ids.slice();
  const ids=Mesa.questionRoute(bank,day).map(q=>q.id);

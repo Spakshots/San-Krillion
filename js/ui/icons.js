@@ -9,7 +9,7 @@ const MesaEmblems=(()=>{
   85:{rows:['0000000110000000','0000011111100000','0001111221111000','0111122222211110','1112222222222111','0111122222211110','0001111221111010','0000111111110010','0001100000110010','0001100000110010','0001111111110010','0000111111100010','0000011111000010','0000000000000111','0000000000000111','0000000000000000'],copy:'A deep campus cut. Easy to miss unless you know it.'},
   100:{rows:['0100000110000010','0010001111000100','0000112222110000','0001122222211000','0011222222221100','0111111111111110','0110220220220110','0110220220220110','0110000000000110','0111111111111110','0112211221122110','0112211221122110','0011111111111100','0001110001110000','0011100000111000','0000000000000000'],copy:'One in a San Krillion. Full speed down the line.'}
  };
- function icon(points){const e=table[points]||table[0];let a='',b='';e.rows.forEach((row,y)=>Array.from(row).forEach((k,x)=>{const q='M'+x+','+y+'h1v1h-1z';if(k==='1')a+=q;if(k==='2')b+=q}));
+ function icon(points){const e=table[points===15?20:points]||table[0];let a='',b='';e.rows.forEach((row,y)=>Array.from(row).forEach((k,x)=>{const q='M'+x+','+y+'h1v1h-1z';if(k==='1')a+=q;if(k==='2')b+=q}));
   return '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path fill="currentColor" d="'+a+'"/><path fill="#fff1cd" d="'+b+'"/></svg>'}
- return {icon,copy:p=>(table[p]||table[0]).copy}
+ return {icon,copy:p=>p===15?'A clever-looking pick lots of riders might think of.':(table[p]||table[0]).copy}
 })();

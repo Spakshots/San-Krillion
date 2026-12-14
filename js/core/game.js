@@ -4,6 +4,7 @@ const M=Mesa,$=s=>document.querySelector(s),main=$('#main');
 const scoreApi=globalThis.SAN_SCORE_API||'./api/daily-comparison';
 const KEY='mesa-rare-v2', EPOCH='2026-12-13', DEPTH_DAY='2026-12-15', STOP_MS=25000;
 const bankFor=r=>r.mode==='practice'?(r.edition>=4?WEEK_BANK:r.edition===3?BANK_V3:BANK):(r.day>=DEPTH_DAY?WEEK_BANK:BANK);
+const questionTier=(q,n)=>q?.sprint?SAN_SPRINT.tier(n):M.badge(n);
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const empty=()=>({results:{},pending:null});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty();if(!db.results||typeof db.results!=='object')db=empty()}catch{db=empty()}
@@ -72,8 +73,9 @@ function practicePack(requested){
 function choosePractice(){
  const current=Number.isInteger(db.practiceDepthNext)?db.practiceDepthNext:68;
  const currentRecord=i=>db.practiceRarityResults?.[i];
+ const dateLabel=i=>SAN_SPRINT_PRACTICE_DATES[i-SAN_SPRINT_FIRST_PRACTICE];
  info('Choose a practice round',`<p>${PRACTICE_PACKS.length} fixed rounds, seven prompts each. You have 25 seconds per question. Everyone on a numbered round gets the same questions.</p>
- <form id="practice-select-form" class="rider-form"><label for="practice-select">Practice round</label><select id="practice-select">${PRACTICE_PACKS.map((pack,i)=>`<option value="${i}" ${i===current?'selected':''}>Round ${i+1}${i===66?' · Campus essentials':i===67?' · Greek life & athletics':i===68?' · Streets & stadiums':i===69?' · Campus shortcuts':i===70?' · San Diego by trolley':''}${currentRecord(i)?' · '+M.score(currentRecord(i).rows)+' pts':''}</option>`).join('')}</select><button class="btn primary">Start round</button></form>`);
+ <form id="practice-select-form" class="rider-form"><label for="practice-select">Practice round</label><select id="practice-select">${PRACTICE_PACKS.map((pack,i)=>`<option value="${i}" ${i===current?'selected':''}>Round ${i+1}${i===66?' · Campus essentials':i===67?' · Greek life & athletics':i===68?' · Streets & stadiums':i===69?' · Campus shortcuts':i===70?' · San Diego by trolley':dateLabel(i)?' · '+label(dateLabel(i))+' · '+html(SAN_SPRINT.days[dateLabel(i)].theme):''}${currentRecord(i)?' · '+M.score(currentRecord(i).rows)+' pts':''}</option>`).join('')}</select><button class="btn primary">Start round</button></form>`);
  $('#practice-select-form').addEventListener('submit',e=>{e.preventDefault();const pick=Number($('#practice-select').value);dialog.close();start('practice',today(),pick)});
 }
 const validRider=value=>/^[A-Za-z0-9][A-Za-z0-9 _-]{1,22}[A-Za-z0-9]$/.test(value);
@@ -82,9 +84,9 @@ function start(mode,day=today(),pick){
   editRider(()=>start(mode,day,pick));return
  }
  if(prefs.sound)MesaSfx.arm();stop();if(mode==='daily'&&db.results[day]){chime('advance');result={...db.results[day],tiered:!!db.results[day].tiered,mode,day};showResults();return}
- if(mode==='daily'&&db.pending?.day===day){state=db.pending;if(!state.routeIds)state.routeIds=state.day<DEPTH_DAY?M.route(bankFor(state),state.seed).map(q=>q.id):dailyQuestionIds(state.day,bankFor(state));if(!state.tiered){state.rows=state.rows.map(row=>row.points?{...row,points:M.rarity(row.points).points,examplePoints:M.rarity(row.examplePoints).points}:row);state.tiered=true;persist()}if(state.inTransit){nextRound();return}if(state.idx>=7){finish();return}MesaWorld.to(M.distance(state.rows));renderRound();return}
- state={mode,day,edition:mode==='practice'?SAN_RARITY_PRACTICE:undefined,rarityEdition:mode!=='practice'&&day>=SAN_RARITY_START?2:undefined,seed:mode==='practice'?String(Date.now()):day,idx:0,rows:[],deadline:null,reveal:false,inTransit:false,tiered:true};
- if(mode==='practice'){state.pack=practicePack(pick);const round=livePracticeRoute(state.pack);state.edition=round.edition;state.routeIds=round.ids}
+ if(mode==='daily'&&db.pending?.day===day){state=db.pending;if(!state.routeIds)state.routeIds=state.day<DEPTH_DAY?M.route(bankFor(state),state.seed).map(q=>q.id):dailyQuestionIds(state.day,bankFor(state),state.rarityEdition===3);if(!state.tiered){state.rows=state.rows.map(row=>row.points?{...row,points:M.rarity(row.points).points,examplePoints:M.rarity(row.examplePoints).points}:row);state.tiered=true;persist()}if(state.inTransit){nextRound();return}if(state.idx>=7){finish();return}MesaWorld.to(M.distance(state.rows));renderRound();return}
+ state={mode,day,edition:mode==='practice'?SAN_RARITY_PRACTICE:undefined,rarityEdition:mode==='practice'?undefined:SAN_SPRINT.days[day]?3:day>=SAN_RARITY_START?2:undefined,seed:mode==='practice'?String(Date.now()):day,idx:0,rows:[],deadline:null,reveal:false,inTransit:false,tiered:true};
+ if(mode==='practice'){state.pack=practicePack(pick);const round=livePracticeRoute(state.pack);state.edition=round.edition;state.routeIds=shufflePracticeQuestions(round.ids)}
  else state.routeIds=dailyQuestionIds(state.day,bankFor(state));
  nextRound();MesaWorld.depart?.();chime('depart')
 }
@@ -106,7 +108,7 @@ function ride(body,cls='',z=0){
  ${body}</section>`
 }
 function renderRound(focusInput=false){
- stop();suggestions=[];suggestionKey="";chosenSuggestion=0;const q=current(),s=state;if(!q)return finish();const r=s.rows[s.idx], z=M.distance(s.rows),willWait=s.reveal&&MesaWorld.isMoving(), modeName=s.mode==='daily'?'Daily route':s.mode==='archive'?'Archive route':s.mode==='replay'?'Daily replay':'Practice route', band=M.badge(r?.points||0);
+ stop();suggestions=[];suggestionKey="";chosenSuggestion=0;const q=current(),s=state;if(!q)return finish();const r=s.rows[s.idx], z=M.distance(s.rows),willWait=s.reveal&&MesaWorld.isMoving(), modeName=s.mode==='daily'?'Daily route':s.mode==='archive'?'Archive route':s.mode==='replay'?'Daily replay':'Practice route', band=questionTier(q,r?.points||0);
  const prompt=`<section class="prompt-card" aria-labelledby="question">
  <h2 class="question" id="question">${html(q.q)}</h2><p class="hint" id="hint">${html(q.note)}</p></section>`;
  const dock=`<div class="answer-dock"><form class="answer-form" id="guess-form">
@@ -117,7 +119,7 @@ function renderRound(focusInput=false){
  <div class="answer-status"><div class="answer-messages"><p class="feedback" id="feedback" role="status"></p><div id="correction" class="correction" role="group" aria-label="Spelling corrections" hidden></div></div><div class="subrow"><button class="linklike" data-go="skip">Skip</button></div></div></div>`;
  const reveal=r?`<div class="reveal ${r.points?'scored':'short-stop'}" style="--band:${band.color}" data-tier="${band.name}">
  <div class="ticket-hero">${popPixels(r.points)}${r.points===100?'<span class="gold-rings" aria-hidden="true"><i></i><i></i></span><span class="gold-sweep" aria-hidden="true"></span>':''}<div class="tier-icon">${MesaEmblems.icon(r.points)}</div>
- <h2 class="tier-title">${r.points===100?'1 in San Krillion':band.name}</h2>
+ <h2 class="tier-title">${r.points===100&&!q.sprint?'1 in San Krillion':band.name}</h2>
  <p class="guess-reveal">${r.points?'“'+html(r.guess||r.answer)+'”':r.reason==='time'?'Time’s up':'Stop skipped'}</p>
  <p class="score-lift"><span class="visually-hidden">+${r.points} points, ${M.rideDistance(r.points)} meters</span><span class="bigpoints" aria-hidden="true">+<b class="stamp-numeric">${r.points}</b> PTS</span><span class="gain" aria-hidden="true">${r.points?'+'+M.rideDistance(r.points)+' m':'0 m'}</span></p>
  <p class="tier-comment">${MesaEmblems.copy(r.points)}</p></div>
@@ -212,7 +214,7 @@ function acceptCorrection(i){
  lock(suggestions[i],'answer',suggestions[i].names[0]);
 }
 function lock(a,reason='answer',guess=''){
- if(!state||state.reveal||state.inTransit)return;stop();const q=current(),hit=a?M.rarity(a.points):M.badge(0);
+ if(!state||state.reveal||state.inTransit)return;stop();const q=current(),hit=a?(q.sprint?SAN_SPRINT.tier(a.points):M.rarity(a.points)):M.badge(0);
  const from=M.score(state.rows);
  state.rows[state.idx]={id:q.id,answer:a?.names[0]||'',guess:a?guess:'',points:hit.points,reason};state.reveal=true;
  MesaWorld.feedback(hit.points,hit.color,from);MesaWorld.to(M.distance(state.rows));chime(a?'correct':'brake',hit.points);persist();renderRound()
@@ -221,14 +223,14 @@ function advance(){if(!state?.reveal||MesaWorld.isMoving())return;chime('advance
 function finish(){
  stop();result={mode:state.mode,day:state.day,pack:state.pack,rows:state.rows.slice(),tiered:true,timedPractice:state.mode==='practice',edition:state.edition,rarityEdition:state.rarityEdition};
  if(state.mode==='daily'){db.results[state.day]={rows:result.rows,tiered:true,rarityEdition:state.rarityEdition};db.pending=null}
- else if(state.mode==='practice'){const key=state.edition===SAN_RARITY_PRACTICE?'practiceRarityResults':state.edition===4?'practiceRefreshResults':'practiceDepthResults';db[key]??={};db[key][state.pack]=result}
+ else if(state.mode==='practice'){const key=state.edition>=SAN_RARITY_PRACTICE?'practiceRarityResults':state.edition===4?'practiceRefreshResults':'practiceDepthResults';db[key]??={};db[key][state.pack]=result}
  else if(state.mode==='archive'&&!db.results[state.day]){db.archiveResults??={};db.archiveResults[state.day]=result}
  queueScore(result);save();showResults()
 }
 function roundKey(r){
  if(!r?.tiered||r.rows?.length!==7)return null;
  if(r.mode==='practice')return Number.isInteger(r.pack)?'practice-'+(r.edition>=3?'v'+r.edition+'-':r.timedPractice?'v2-':'v1-')+(r.pack+1):null;
- return r.day&&r.rarityEdition===2?'daily-v2-'+r.day:r.day||null;
+ return r.day&&r.rarityEdition===3?'daily-v3-'+r.day:r.day&&r.rarityEdition===2?'daily-v2-'+r.day:r.day||null;
 }
 function tokenKey(round){return 'sk-score-'+round}
 const scoreRequests=new Map();
@@ -262,7 +264,7 @@ function flushScores(){for(const round of Object.keys(db.scoreQueue||{}))submitQ
 function routeLog(r){
  const questions=bankFor(r);
  return `<ol class="simple-log" aria-label="Ranks by question">${r.rows.map((row,i)=>{
-  const q=questions.find(q=>q.id===row.id),band=M.badge(row.points),place=q?.tag||'Campus trivia';
+  const q=questions.find(q=>q.id===row.id),band=questionTier(q,row.points),place=q?.tag||'Campus trivia';
   const why=row.points?band.name:row.reason==='time'?'Timed out':'Skipped';
   const picked=row.points?(row.guess||row.answer||'Answer accepted'):row.reason==='time'?'Time expired':'No answer';
   return `<li style="--ink:${row.points?band.color:'#a5afc2'}">
@@ -275,7 +277,7 @@ function routeLog(r){
   </li>`
  }).join('')}</ol>`
 }
-const explorerTierLabel=band=>band.points===100?'1 in San Krillion':band.name;
+const explorerTierLabel=(band,q)=>band.points===100&&!q?.sprint?'1 in San Krillion':band.name;
 function mountAnswerExplorer(details,q){
  const panel=details.querySelector('[data-explorer]');
  if(!panel||panel.dataset.ready)return;
@@ -304,7 +306,7 @@ function mountAnswerExplorer(details,q){
   if(host==='admissions.sdsu.edu')return 'SDSU admissions';
   return host
  }
- panel.innerHTML=`<div class="answer-categories" role="group" aria-label="Filter answers by points"><button type="button" data-tier="0" aria-pressed="true">All <span>${q.a.length}</span></button>${M.TIERS.slice().reverse().map(b=>`<button type="button" data-tier="${b.points}" aria-pressed="false" ${totals.get(b.points)?'':'disabled'} style="--answer-ink:${b.color}" title="${b.points} points each">${explorerTierLabel(b)} <span>${totals.get(b.points)||0}</span></button>`).join('')}</div>
+ panel.innerHTML=`<div class="answer-categories" role="group" aria-label="Filter answers by points"><button type="button" data-tier="0" aria-pressed="true">All <span>${q.a.length}</span></button>${(q.sprint?SAN_SPRINT.tiers:M.TIERS).slice().reverse().map(b=>`<button type="button" data-tier="${b.points}" aria-pressed="false" ${totals.get(b.points)?'':'disabled'} style="--answer-ink:${b.color}" title="${b.points} points each">${explorerTierLabel(b,q)} <span>${totals.get(b.points)||0}</span></button>`).join('')}</div>
   <input type="search" class="answer-search" placeholder="Search answers…" aria-label="${label}" autocomplete="off">
   <p class="answer-count" role="status"></p><ul class="explorer-list" aria-label="Accepted answers"></ul>
   <button type="button" class="linklike explorer-more" hidden>Show more</button>
@@ -312,7 +314,7 @@ function mountAnswerExplorer(details,q){
  const field=panel.querySelector('input'),list=panel.querySelector('.explorer-list'),msg=panel.querySelector('.answer-count'),more=panel.querySelector('.explorer-more');
  function draw(){
   const found=browse(q,tier,field.value,limit);
-  const category=tier?explorerTierLabel(M.badge(tier)):'';
+  const category=tier?explorerTierLabel(questionTier(q,tier),q):'';
   msg.textContent=(found.total===0?'No matching answers':found.total<=limit?`${found.total} accepted answer${found.total===1?'':'s'}`:`Showing ${found.rows.length} of ${found.total} answers`)+(category&&found.total?' · '+category+' · +'+tier+' each':'');
   list.innerHTML=found.rows.map(x=>`<li style="--answer-ink:${x.band.color}"><span>${html(x.name)}${x.note?`<small>${html(x.note)}${x.archive?' · 2020–21 catalog':''}</small>`:''}</span><strong>+${x.band.points}<span class="visually-hidden"> points</span></strong></li>`).join('');
   more.hidden=found.total<=limit;
@@ -432,7 +434,9 @@ dialog.addEventListener('pointercancel',()=>{backdropPress=false});
 dialog.addEventListener('close',()=>{backdropPress=false;
  if(!dialog.open&&state?.reveal&&!$('#advance')?.disabled&&document.activeElement===document.body)$('#advance')?.focus({preventScroll:true})
 });
-function rarityGuide(){return '<ol class="rarity-guide">'+M.TIERS.map(t=>`<li style="--band:${t.color}"><span class="guide-tier">${MesaEmblems.icon(t.points)}${t.name}</span><strong>${t.points} pts</strong><small>${M.rideDistance(t.points)} m</small></li>`).join('')+'</ol>'}
+function rarityGuide(){
+ const date=today(),tiers=SAN_SPRINT.days[date]?SAN_SPRINT.tiers:M.TIERS;
+ return '<ol class="rarity-guide">'+tiers.map(t=>`<li style="--band:${t.color}"><span class="guide-tier">${MesaEmblems.icon(t.points)}${t.name}</span><strong>${t.points} pts</strong><small>${M.rideDistance(t.points)} m</small></li>`).join('')+'</ol>'}
 function info(title,body){$('#dialog-title').textContent=title;$('#dialog-body').innerHTML=body;if(!dialog.open)dialog.showModal();else $('#dialog-title').focus()}
 function showMenu(openOptions=false){
  info('Menu',`<nav class="menu-list" aria-label="Game menu">
@@ -479,7 +483,7 @@ function go(id,day){
  case'daylight':return info('San Diego daylight','<p>The route follows daylight at SDSU, regardless of your device’s time zone. Right now: <strong>'+(Mesa.sunAngle(new Date())>=-.833?'day':'night')+'</strong>.</p>');
  case'home':return home();case'daily':return start('daily');case'practice':return start('practice',today(),day===undefined?undefined:Number(day));case'replay':return start('replay',result?.day||today());
  case'choose-practice':return choosePractice();case'archive':return archive();case'stats':return stats();case'past':if(db.results[day]||db.archiveResults?.[day]){result={...(db.results[day]||db.archiveResults[day]),mode:'archive',day};return showResults()}return start('archive',day);
- case'rotating-ticket':if(db.practiceRarityResults?.[day]){result={...db.practiceRarityResults[day],mode:'practice',pack:Number(day),edition:SAN_RARITY_PRACTICE,timedPractice:true};return showResults()}return stats();
+ case'rotating-ticket':if(db.practiceRarityResults?.[day]){result={...db.practiceRarityResults[day],mode:'practice',pack:Number(day),edition:db.practiceRarityResults[day].edition??SAN_RARITY_PRACTICE,timedPractice:true};return showResults()}return stats();
  case'refresh-ticket':if(db.practiceRefreshResults?.[day]){result={...db.practiceRefreshResults[day],mode:'practice',pack:Number(day),edition:4,timedPractice:true};return showResults()}return stats();
  case'depth-ticket':if(db.practiceDepthResults?.[day]){result={...db.practiceDepthResults[day],mode:'practice',pack:Number(day),edition:3,timedPractice:true};return showResults()}return stats();
  case'practice-ticket':if(db.practiceTimedResults?.[day]){result={...db.practiceTimedResults[day],mode:'practice',pack:Number(day),timedPractice:true};return showResults()}return stats();
