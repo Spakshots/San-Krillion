@@ -11,17 +11,19 @@ function loadPlate(file){
  return sceneImages.get(file);
 }
 function currentPlate(){
- if(atlases.has(phase))return atlases.get(phase);
+ const mobileSky=phase==='Night'&&compactScene();
+ const key=mobileSky?'Night:phone':phase;
+ if(atlases.has(key))return atlases.get(key);
  const base=loadPlate(plates[phase]);
  const join=loadPlate(phase==='Day'?'route-join-day.webp':'route-join-sunset.webp');
- const sky=phase==='Night'?loadPlate('night-sky-wall-light.webp'):null;
+ const sky=mobileSky?loadPlate('night-sky-wall-light.webp'):null;
  if(!base.naturalWidth||!join.naturalWidth||sky&&!sky.naturalWidth)return pendingPlate;
  const scene=document.createElement('canvas');scene.width=base.naturalWidth;scene.height=base.naturalHeight;
  const paint=scene.getContext('2d');paint.drawImage(base,0,0);paint.drawImage(join,1216,0);
- // Night changes only the sky and softens the palm shadows on the two stucco towers.
+ // Preserve the original desktop atlas; its wider crop exposes artifacts in the phone sky treatment.
  if(sky)paint.drawImage(sky,0,0);
  const plate={source:scene,naturalWidth:scene.width,naturalHeight:scene.height};
- atlases.set(phase,plate);
+ atlases.set(key,plate);
  return plate;
 }
 function sceneTime(now){
@@ -46,7 +48,7 @@ function poly(points,f){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(Math.
 const cabinWindows=[-55,-41,-27,16,30,44];
 const onboard=new Set([0,2,5]);
 const boarding=new Map(),naturalRideEvents=new Map(),seatedUntil=new Map();
-let doorsSince=0,doorsUntil=0,cabinExit=null;
+let doorsSince=0,doorsUntil=0;
 function addPassenger(){
  const all=Array.from({length:cabinWindows.length*2},(_,i)=>i);
  const vacant=all.filter(i=>!onboard.has(i));
@@ -319,7 +321,7 @@ let walkTargets=[],heldWalker=null,walkerAnchor=0,walkerRail=0;
 const droppedWalkers=new Map();
 function resetWalkerDrag(){
  walkTargets=[];heldWalker=null;droppedWalkers.clear();
- boarding.clear();naturalRideEvents.clear();seatedUntil.clear();doorsSince=doorsUntil=0;cabinExit=null;
+ boarding.clear();naturalRideEvents.clear();seatedUntil.clear();doorsSince=doorsUntil=0;
  document.body.classList.remove('platform-grab','platform-grabbing');
 }
 function walkerPoint(e){
@@ -399,10 +401,10 @@ function descendingCrossing(d,y){
  if(d.y>=y)return null;
  return (Math.sqrt(d.vy*d.vy+2*platformGravity*(y-d.y))-d.vy)/platformGravity;
 }
-function boardWalker(look,x,y,at,source){
+function boardWalker(look,x,y,at){
  if(boarding.has(look))return;
- const span=mq.matches?200:source==='roof'?730:900;
- boarding.set(look,{x,y,at,source,span});
+ const span=mq.matches?200:730;
+ boarding.set(look,{x,y,at,span});
  holdDoors(at+50,at+span+100);
 }
 function boardingPoses(ts,anchor,rail){
@@ -414,17 +416,9 @@ function boardingPoses(ts,anchor,rail){
   }
   if(mq.matches)continue;
   const approach=clamp(t/.79),drawIn=smooth((t-.64)/.36);
-  const x=lerp(p.x,anchor,p.source==='roof'?approach*approach:smooth(approach));
-  const ground=rail+1;
-  const y=p.source==='roof'
-   ?lerp(p.y,ground-12,approach**1.55)
-   :lerp(ground,ground-12,smooth((approach-.75)/.25));
-  poses.push({x,y,look,direction:x>anchor?-1:1,alpha:1-drawIn,scale:1-.28*drawIn,gait:p.source==='walk'?t*18:0});
- }
- if(cabinExit&&ts>=cabinExit.at){
-  const t=(ts-cabinExit.at)/510;
-  if(t>=1)cabinExit=null;
-  else if(!mq.matches)poses.push({x:anchor+cabinExit.side*12*smooth(t),y:rail-11+12*t,look:cabinExit.look,direction:cabinExit.side,alpha:Math.sin(t*Math.PI)*.8,scale:.78+.19*t,gait:t*12});
+  const x=lerp(p.x,anchor,approach*approach);
+  const y=lerp(p.y,rail-11,approach**1.55);
+  poses.push({x,y,look,direction:x>anchor?-1:1,alpha:1-drawIn,scale:1-.28*drawIn,gait:0});
  }
  return poses;
 }
@@ -456,7 +450,7 @@ function arrangedWalkers(people,ts,anchor,rail){
   if(crossing!==null&&age>=crossing){
    const hit=thrownX(d,crossing,min,max);
    if(Math.abs(hit.x-anchor)<=60){
-    boardWalker(look,hit.x,roof,d.at+crossing*1000,'roof');
+    boardWalker(look,hit.x,roof,d.at+crossing*1000);
     droppedWalkers.delete(look);continue;
    }
   }
@@ -518,11 +512,11 @@ function platform(ts,anchor,rail){
   const d=inside+speed*(direction>0?elapsed:widthTime-elapsed),x=anchor+side*d;
   const cycle=Math.floor((time-delay)/loop),seen=naturalRideEvents.get(look)===cycle;
   if(look!==heldWalker?.look&&!droppedWalkers.has(look)&&!boarding.has(look)&&!(seatedUntil.get(look)>ts)){
-   if(!seen&&direction<0&&d<=72&&d>65){
-    naturalRideEvents.set(look,cycle);boardWalker(look,x,ground,ts,'walk');return [];
-   }
-   if(!seen&&direction>0&&elapsed<.23&&!cabinExit&&leavePassenger()){
-    naturalRideEvents.set(look,cycle);cabinExit={look,side,at:ts};holdDoors(ts,ts+560);
+   // Ambient riders disappear behind the carriage. Only a roof landing opens the front doors.
+   if(!seen&&(direction>0||d<=58)){
+    naturalRideEvents.set(look,cycle);
+    if(direction>0)leavePassenger();
+    else addPassenger();
    }
   }
   if(direction<0&&naturalRideEvents.get(look)===cycle)return [];
