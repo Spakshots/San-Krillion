@@ -61,7 +61,7 @@ function play(kind,points=0){
  try{
   arm();if(!audio||!bellBuffer)return;
   const voice=()=>{
-   const now=audio.currentTime+.009,master=audio.createGain();master.gain.value=kind==='arrive'?.79:.62;
+   const now=audio.currentTime+.009,master=audio.createGain();master.gain.value=kind==='arrive'?.63:.62;
    const positive=kind==='correct'||kind==='preview'||kind==='depart'||kind==='arrive';
    const guard=positive&&audio.createDynamicsCompressor?audio.createDynamicsCompressor():null;
    if(guard){

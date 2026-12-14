@@ -3,11 +3,26 @@ const MesaWorld=(()=>{
 'use strict';
 const canvas=document.querySelector('#mesa-world'),c=canvas.getContext('2d',{alpha:false}),mq=matchMedia('(prefers-reduced-motion: reduce)');
 const plates={Day:'world-day-clean.webp',Sunset:'world-night-clean.webp',Night:'world-night-clean.webp'};
-const atlases=new Map();
+const sceneImages=new Map(),atlases=new Map();
 let phase='Night';
+const pendingPlate={naturalWidth:0,naturalHeight:0};
+function loadPlate(file){
+ if(!sceneImages.has(file)){const image=new Image();image.src='./assets/art/'+file;sceneImages.set(file,image)}
+ return sceneImages.get(file);
+}
 function currentPlate(){
- if(!atlases.has(phase)){const image=new Image();image.src='./assets/art/'+plates[phase];atlases.set(phase,image)}
- return atlases.get(phase);
+ if(atlases.has(phase))return atlases.get(phase);
+ const base=loadPlate(plates[phase]);
+ const join=loadPlate(phase==='Day'?'route-join-day.webp':'route-join-sunset.webp');
+ const sky=phase==='Night'?loadPlate('night-sky-layer.webp'):null;
+ if(!base.naturalWidth||!join.naturalWidth||sky&&!sky.naturalWidth)return pendingPlate;
+ const scene=document.createElement('canvas');scene.width=base.naturalWidth;scene.height=base.naturalHeight;
+ const paint=scene.getContext('2d');paint.drawImage(base,0,0);paint.drawImage(join,1216,0);
+ // The night layer has alpha only in the sky. The facade and rail are the untouched original.
+ if(sky)paint.drawImage(sky,0,0);
+ const plate={source:scene,naturalWidth:scene.width,naturalHeight:scene.height};
+ atlases.set(phase,plate);
+ return plate;
 }
 function sceneTime(now){
  const sun=Mesa.sunAngle(now),falling=Mesa.sunAngle(new Date(+now+360000))<sun;
@@ -57,7 +72,7 @@ function skyRGB(p){
  const horizon=smooth(p/.58);
  if(phase==='Day')return [78+104*p,142+68*p,198+38*p];
  if(phase==='Sunset')return [105+150*horizon,58+100*horizon,122+23*horizon];
- return [25+55*p,20+18*p,54+16*p];
+ return [10+26*horizon,18+34*horizon,41+50*horizon];
 }
 function sky(t){
  for(let y=0;y<h;y+=3){const rgb=skyRGB(clamp(y/h));box(0,y,w,3,color(rgb,rgb,0))}
@@ -432,7 +447,7 @@ function frame(ts){
    c.globalAlpha=alpha;
    const project=(start,end,opacity)=>{
     c.globalAlpha=alpha*opacity;
-    c.drawImage(img,srcX,start,view,end-start,0,top+destH*start/ah,w,destH*(end-start)/ah);
+    c.drawImage(img.source||img,srcX,start,view,end-start,0,top+destH*start/ah,w,destH*(end-start)/ah);
    };
    if(mobile){
     // Identical projection throughout: only the outside rows fade into the surrounding sky and paving.
@@ -442,7 +457,7 @@ function frame(ts){
      const a=i*seam/steps,b=(i+1)*seam/steps,k=smooth((i+.5)/steps);
      project(a,b,k);project(ah-b,ah-a,k);
     }
-   }else c.drawImage(img,srcX,0,view,ah,0,Math.round(top),w,Math.ceil(destH));
+   }else c.drawImage(img.source||img,srcX,0,view,ah,0,Math.round(top),w,Math.ceil(destH));
    c.globalAlpha=1
   }
   layer(current,1);
