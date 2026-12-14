@@ -359,6 +359,42 @@ for(const [slug,id,q,filter] of [
 ])from('culture',id,q,filter,slug);
 for(const id of ['blue','orange','green-mission','west','trolley','blue-north'])from('rail',id);
 
+/* Cross-checked alternate campus names. Exact same entity; never changes a tier. */
+const sameCampusPlaces=[
+ ['https://housing.sdsu.edu/communities/chappy','Chapultepec|Chapultepec Residence Hall|Chapultepec Hall|Chappy'],
+ ['https://housing.sdsu.edu/communities/huaxyacac','Huaxyacac|Huaxyacac Residence Hall|Huaxyacac Hall|Huaxy'],
+ ['https://housing.sdsu.edu/communities/maya-olmeca','Maya Hall|Maya Residence Hall|Maya'],
+ ['https://housing.sdsu.edu/communities/maya-olmeca','Olmeca Hall|Olmeca Residence Hall|Olmeca'],
+ ['https://housing.sdsu.edu/communities/tenochca','Tenochca Hall|Tenochca Residence Hall|Tenochca|Teno'],
+ ['https://housing.sdsu.edu/communities/zura','Zura Hall|Zura Residence Hall|Zura'],
+ ['https://housing.sdsu.edu/communities/university-towers','University Towers|University Towers Residence Hall|UT'],
+ ['https://housing.sdsu.edu/communities/tepeyac-tacuba','Tepeyac|Tepeyac Hall|Tepeyac Suites'],
+ ['https://housing.sdsu.edu/communities/tepeyac-tacuba','Tacuba|Tacuba Hall|Tacuba Suites'],
+ ['https://housing.sdsu.edu/communities/texcoco','Texcoco|Texcoco Hall|Texcoco Residence Hall|Texcoco Suites'],
+ ['https://housing.sdsu.edu/communities/villa-alvarado','Villa Alvarado|Villa Alvarado Apartments|VAA'],
+ ['https://housing.sdsu.edu/communities/piedra-del-sol','Piedra del Sol|Piedra del Sol Apartments|PDS'],
+ ['https://housing.sdsu.edu/communities/granada','Granada|Granada Apartments|GOH']
+];
+function verifyCampusAliases(q){
+ const applicable=/^sprint-(?:halls|apart|living|house-one|house-multi|campus|class|named-location|two-part|long-code|beyond-arc|initial-c|western-words|center-word|letter-name|suffix-hall)$/;
+ if(!applicable.test(q.id))return q;
+ const owned=new Map();
+ q.a.forEach((row,i)=>row.names.forEach(name=>owned.set(norm(name),i)));
+ const aliases=new Map(),evidence=new Set(q.extraSources||[]);
+ for(const [url,values] of sameCampusPlaces){
+  const spellings=values.split('|');
+  const ids=new Set(spellings.map(name=>owned.get(norm(name))).filter(i=>i!==undefined));
+  if(ids.size!==1)continue;
+  const [id]=ids;
+  for(const name of spellings){
+   const n=norm(name);
+   if(owned.has(n))continue;
+   const next=aliases.get(id)||[];next.push(name);aliases.set(id,next);
+   evidence.add(url);owned.set(n,id);
+  }
+ }
+ return aliases.size?{...q,extraSources:[...evidence],a:q.a.map((row,i)=>aliases.has(i)?{...row,names:[...row.names,...aliases.get(i)]}:row)}:q
+}
 function finalize(q){
  const ranked=q.a.map((a,i)=>{
   const candidate=norm(title(a)),obvious=a.names.some(n=>editorialGuess.has(norm(n)));
@@ -385,7 +421,7 @@ function save(day,list,i){
  const current=[];
  for(const q of list){
   if(claimed.has(q.id))throw Error('Repeat '+q.id+' ('+day+')');
-  claimed.add(q.id);samePool.add(fingerprint(q));current.push(finalize(q))
+  claimed.add(q.id);samePool.add(fingerprint(q));current.push(verifyCampusAliases(finalize(q)))
  }
  bank.push(...current);
  days[day]={theme:themes[i],ids:current.map(q=>q.id)};
