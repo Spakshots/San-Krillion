@@ -235,13 +235,13 @@ const platformWalks=[
  [1, 1,0,16,1.74],[-1,-1,0,14,2.25],
  [-1,1,2,15,3.0],[1,-1,2,17,3.72]
 ];
-const INTRO_DELAY=280,INTRO_ROLL=1230;
+const INTRO_DELAY=280,INTRO_ROLL=1230,INTRO_RING_AT=.55;
 function openingCoach(ts,anchor){
  if(arrivalAt===null||mode!=='home'||mq.matches)return {x:anchor,phase:'parked',rolling:false};
  const elapsed=ts-arrivalAt;
- if(arrivalBell&&elapsed>=INTRO_DELAY+INTRO_ROLL*.84){
+ if(arrivalBell&&elapsed>=INTRO_DELAY+INTRO_ROLL*INTRO_RING_AT){
   const bell=arrivalBell;arrivalBell=null;
-  if(document.visibilityState!=='hidden'&&elapsed<INTRO_DELAY+INTRO_ROLL+130)bell();
+  if(document.visibilityState!=='hidden'&&elapsed<INTRO_DELAY+INTRO_ROLL*(INTRO_RING_AT+.22))bell();
  }
  if(elapsed<INTRO_DELAY)return {x:-78,phase:'waiting',rolling:false};
  const u=clamp((elapsed-INTRO_DELAY)/INTRO_ROLL);
