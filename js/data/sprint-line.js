@@ -806,5 +806,21 @@ for(let i=7;i<30;i++){
  const rotate=(i*3)%route.length;
  save(day,route.slice(rotate).concat(route.slice(0,rotate)),i);
 }
-return {start:WELCOME_START,end:END,days,bank,tiers,tier};
+// Later batches are append-only. Use the same frozen scoring method, but
+// never re-run winter answer expansions when a spring round is added.
+let lastDay=END;
+const usedPrompts=new Set(bank.map(q=>norm(q.q)));
+for(const r of (typeof SAN_SPRING==='undefined'?[]:SAN_SPRING)){
+ if(r.date!==Mesa.shift(lastDay,1)||r.prompts.length!==7)throw Error('Noncontiguous expansion route '+r.date);
+ const questions=r.prompts.map(x=>{
+  if(!x.id.startsWith('spring-')||claimed.has(x.id)||usedPrompts.has(norm(x.question)))throw Error('Duplicate expansion prompt '+x.id);
+  claimed.add(x.id);usedPrompts.add(norm(x.question));
+  const q={id:x.id,tag:x.tag,q:x.question,note:x.note,src:x.sources[0],extraSources:x.sources.slice(1),a:merge(x.answers),sprint:true};
+  if(q.a.length<6||!q.src?.startsWith('https://'))throw Error('Incomplete expansion prompt '+x.id);
+  return finalize(q)
+ });
+ days[r.date]={theme:r.theme,ids:questions.map(q=>q.id)};
+ bank.push(...questions);lastDay=r.date;
+}
+return {start:WELCOME_START,end:lastDay,days,bank,tiers,tier};
 })();

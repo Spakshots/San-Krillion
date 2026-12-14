@@ -11,7 +11,7 @@ const roundKey=game.slice(game.indexOf('function roundKey('),game.indexOf('funct
 vm.runInContext(roundKey,ctx);
 const data=JSON.parse(inspect(`JSON.stringify((()=>{
  const dates=Object.keys(SAN_SPRINT.days);
- if(PRACTICE_PACKS.length!==101)throw Error('The original 71 practice sets must remain alongside the 30 new sets');
+ if(dates.length<30||dates.length>90||PRACTICE_PACKS.length!==71+dates.length)throw Error('The original 71 practice sets must remain alongside all dated sets');
  return dates.map((date,i)=>{
   const route=SAN_SPRINT.days[date],ids=dailyQuestionIds(date);
   const p=i+SAN_SPRINT_FIRST_PRACTICE,practice=livePracticeRoute(p);
@@ -35,9 +35,9 @@ const data=JSON.parse(inspect(`JSON.stringify((()=>{
   return {date,theme:route.theme,dailyLeaderboard:dailyBoard,practiceNumber:p+1,practiceLeaderboard:practiceBoard,practiceOrder:'reshuffled on every attempt',questions};
  });
 })())`));
-assert.equal(data.length,30);
+assert.ok(data.length>=30&&data.length<=90);
 assert.equal(data[0].date,'2026-12-15');
-assert.equal(data.at(-1).date,'2027-01-13');
+assert.equal(data[29].date,'2027-01-13');
 const seen=new Set(),keys=new Set(),distinct=new Set(),sources=new Set(); let entries=0,aliases=0,flags=0;
 const norm=inspect('Mesa.norm');
 for(const [i,day] of data.entries()){
@@ -59,7 +59,7 @@ for(const [i,day] of data.entries()){
   }
  }
 }
-assert.equal(seen.size,210);
+assert.equal(seen.size,data.length*7);
 assert.ok(entries>=20000);
 const counts={days:data.length,prompts:seen.size,entriesAcrossPrompts:entries,distinctCanonicalStrings:distinct.size,additionalAliasEntries:aliases,tooCleverFlags:flags,sources:sources.size};
 console.log(JSON.stringify(counts));
