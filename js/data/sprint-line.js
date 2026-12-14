@@ -395,6 +395,50 @@ function verifyCampusAliases(q){
  }
  return aliases.size?{...q,extraSources:[...evidence],a:q.a.map((row,i)=>aliases.has(i)?{...row,names:[...row.names,...aliases.get(i)]}:row)}:q
 }
+/* Published aliases keep every existing input and point assignment intact. */
+const libraryMaps='https://library.sdsu.edu/spaces/floor-maps/';
+const libraryThird=libraryMaps+'love-library-3rd-floor';
+const libraryFourth=libraryMaps+'love-library-4th-floor';
+const libraryFirst=libraryMaps+'library-addition-1st-floor';
+const libraryComputers='https://library.sdsu.edu/technology/computer-locations';
+const sameLibraryPlaces=[
+ [libraryComputers,'Library Computing Hub','Love Library Computing Hub'],
+ [libraryThird,'Africana Studies Collection','Love Library Africana Studies Collection'],
+ [libraryThird,'Math and Statistics Learning Center','LL 328|Love Library 328|Room LL328'],
+ [libraryThird,'Mind Body and Spirit Room','LL 324|Love Library 324|Room LL324'],
+ [libraryFourth,'Leon Williams Room','LL 430|Love Library 430|Room LL430'],
+ [libraryFourth,'Supplemental Instruction','LL 462|Love Library 462|Room LL462'],
+ [libraryFirst,'Writing Center','LA-1103|Library Addition 1103|Room LA1103'],
+ [libraryFirst,'Circulation','Library Addition Circulation|Library Addition Circulation Desk'],
+ [libraryFirst,'Research Services','Library Research Services|Library Addition Research Services']
+];
+function expandLibraryNames(q){
+ if(!/^sprint-(?:libraryspaces|libraryLL|libraryLA|librarywork|nearby-study)$/.test(q.id))return q;
+ const owned=new Set(q.a.flatMap(row=>row.names.map(norm)));
+ const evidence=new Set(q.extraSources||[]);
+ const a=q.a.map(row=>{
+  const names=[...row.names];
+  for(const [url,anchor,variants] of sameLibraryPlaces){
+   if(!row.names.some(name=>norm(name)===norm(anchor)))continue;
+   for(const name of variants.split('|')){
+    if(owned.has(norm(name)))continue;
+    names.push(name);owned.add(norm(name));evidence.add(url)
+   }
+  }
+  return names.length===row.names.length?row:{...row,names};
+ });
+ // SDSU lists these rooms separately from walk-in group study rooms.
+ if(q.id==='sprint-libraryspaces'){
+  for(const room of [406,408,410,423,424,425,426]){
+   const name='LL '+room;
+   if(owned.has(norm(name))||owned.has(norm('LL'+room)))continue;
+   a.push({names:[name,'LL'+room,'Love Library '+room,'Room LL'+room],points:85,rarity:pointNames[85],
+    source:libraryFourth,note:room<420?'Love Library fourth-floor classroom.':'Love Library fourth-floor single-use room.'});
+   evidence.add(libraryFourth);
+  }
+ }
+ return {...q,a,extraSources:[...evidence]};
+}
 function finalize(q){
  const ranked=q.a.map((a,i)=>{
   const candidate=norm(title(a)),obvious=a.names.some(n=>editorialGuess.has(norm(n)));
@@ -421,7 +465,7 @@ function save(day,list,i){
  const current=[];
  for(const q of list){
   if(claimed.has(q.id))throw Error('Repeat '+q.id+' ('+day+')');
-  claimed.add(q.id);samePool.add(fingerprint(q));current.push(verifyCampusAliases(finalize(q)))
+  claimed.add(q.id);samePool.add(fingerprint(q));current.push(expandLibraryNames(verifyCampusAliases(finalize(q))))
  }
  bank.push(...current);
  days[day]={theme:themes[i],ids:current.map(q=>q.id)};
