@@ -8,11 +8,11 @@ const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
 const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')';
 const rnd=(i)=>{let n=Math.imul(i|0,0x85ebca6b)^0x9e3779b9;n=Math.imul(n^(n>>>16),0xc2b2ae35);return ((n^(n>>>13))>>>0)/4294967296};
 const phone=matchMedia('(pointer:coarse) and (max-width: 950px)');
-function compactScene(){return phone.matches||innerWidth<=720}
+function compactScene(){return phone.matches}
 function size(){
  const px=innerWidth<690?1.50:2.16;
- const width=Math.max(195,Math.round((canvas.clientWidth||innerWidth)/px));
- const height=Math.max(220,Math.round((canvas.clientHeight||innerHeight)/px));
+ const width=Math.max(195,Math.round((compactScene()?canvas.clientWidth||innerWidth:innerWidth)/px));
+ const height=Math.max(220,Math.round((compactScene()?canvas.clientHeight||innerHeight:innerHeight)/px));
  if(canvas.width===width&&canvas.height===height)return;
  w=canvas.width=width;h=canvas.height=height;c.imageSmoothingEnabled=false;at=-1000
 }
@@ -53,6 +53,10 @@ function sky(t){
  for(let y=0;y<h;y+=3){const rgb=skyRGB(clamp(y/h));box(0,y,w,3,color(rgb,rgb,0))}
 }
 function syncSkyEdge(){
+ if(!compactScene()){
+  if(edgeColor){themeMeta?.setAttribute('content','#f7f2e9');edgeColor=''}
+  return;
+ }
  // Match the canvas sky after its scene wash and display filter.
  const rgb=skyRGB(0).map((n,i)=>lerp(n,[21,15,34][i],idleWash));
  const luma=.213*rgb[0]+.715*rgb[1]+.072*rgb[2];
@@ -146,6 +150,8 @@ function skylineMotion(t){
 }
 function ambient(ts,scene,rail,anchor){
  const t=mq.matches?0:ts/1000;
+ // Slow, independent breaths rather than simultaneous flashes.
+ const lampPulse=(i,offset=0)=>.5-.5*Math.cos(2*Math.PI*(t/(4.7+(i%5)*.47)+i*.173+offset));
  const glow=(x,y,r,alpha)=>{
   if(!alpha||x<-r||x>w+r||y<-r||y>h+r)return;
   const g=c.createRadialGradient(x,y,0,x,y,r);
@@ -156,8 +162,8 @@ function ambient(ts,scene,rail,anchor){
   const lamps=[[350,.615],[539,.744],[737,.606],[909,.623],[1067,.625],[1248,.580],[1522,.613],[1645,.526],[1931,.615],[2146,.589],[2491,.606],[2822,.583],[3109,.614],[3220,.530]];
   for(let i=0;i<lamps.length;i++){
    const [sx,sy]=lamps[i], x=(sx-scene.srcX)/scene.view*w, y=scene.top+scene.ht*sy;
-   const flicker=.13*Math.sin(t*.92+i*1.7)+.03*Math.sin(t*1.5+i);
-   glow(x,y,12+i%4,(1-day)*(.30+flicker));
+   const light=(1-day)*(.12+.40*lampPulse(i,.09));
+   glow(x,y,13+i%4,light);
   }
   glow(anchor+64,rail-15,16,(1-day)*(.36+.07*Math.sin(t*1.3)));
  }
@@ -166,9 +172,9 @@ function ambient(ts,scene,rail,anchor){
   const plaza=[[46,274],[234,274],[332,273],[541,327],[542,352],[748,274],[812,272],[909,290]];
   for(let i=0;i<plaza.length;i++){
    const [u,v]=plaza[i],x=(u-scene.srcX)/scene.view*w,y=scene.top+scene.ht*v/450;
-   const light=.065+(1-day)*(.22+.055*Math.sin(t*.85+i*.92));
-   glow(x,y,i===3?20:i===4?13:15,light);
-   if(day<.68)box(x-1,y-1,2,2,'rgba(255,224,155,'+(light*1.5)+')')
+   const light=.045+(1-day)*(.12+.40*lampPulse(i,.28));
+   glow(x,y,i===3?21:i===4?14:16,light);
+   if(day<.68)box(x-1,y-1,2,2,'rgba(255,224,155,'+(light*1.24)+')')
   }
  }
  skylineMotion(t);
@@ -228,6 +234,71 @@ function rider(x,y,tone,gait,facing,alpha){
  box(x+2*facing,y-10-bob+Math.sign(step),2,4,coat);
  box(x-1,y-16-bob,4,4,face);box(x-2,y-17-bob,5,2,hair);box(x+2*facing,y-16-bob,1,3,hair);
  c.restore();
+}
+let walkTargets=[],heldWalker=null,walkerAnchor=0,walkerRail=0;
+const droppedWalkers=new Map();
+function resetWalkerDrag(){
+ walkTargets=[];heldWalker=null;droppedWalkers.clear();
+ document.body.classList.remove('platform-grab','platform-grabbing');
+}
+function walkerPoint(e){
+ const b=canvas.getBoundingClientRect();
+ return {x:(e.clientX-b.left)*w/(b.width||w),y:(e.clientY-b.top)*h/(b.height||h)};
+}
+function walkerTarget(e){
+ if(mode!=='home'||e.pointerType!=='mouse'||document.querySelector('dialog[open]')||
+    e.target.closest?.('button,a,input,select,textarea,dialog'))return null;
+ const pt=walkerPoint(e);
+ return walkTargets.slice().reverse().find(p=>Math.abs(pt.x-p[0])<=9&&pt.y>=p[1]-21&&pt.y<=p[1]+4)||null;
+}
+function dragWalker(e){
+ if(heldWalker&&e.pointerId===heldWalker.id){
+  if(e.buttons===0){dropWalker(e);return}
+  const pt=walkerPoint(e);
+  heldWalker.x=clamp(pt.x+heldWalker.dx,7,w-7);heldWalker.y=clamp(pt.y+heldWalker.dy,19,h-1);
+ }else if(!heldWalker&&e.pointerType==='mouse'){
+  document.body.classList.toggle('platform-grab',!!walkerTarget(e));
+ }
+}
+function dropWalker(e){
+ if(!heldWalker||e?.pointerId!=null&&heldWalker.id!==e.pointerId)return;
+ const d=heldWalker;heldWalker=null;const side=d.x<walkerAnchor?-1:1;
+ droppedWalkers.set(d.look,{x:d.x,y:d.y,direction:d.direction,side,at:performance.now()});
+ document.body.classList.remove('platform-grabbing','platform-grab');
+}
+addEventListener('pointerdown',e=>{
+ if(e.button!==0||heldWalker)return;
+ const p=walkerTarget(e);if(!p)return;
+ const pt=walkerPoint(e);
+ const [x,y,look,,direction]=p;
+ heldWalker={id:e.pointerId,look,x,y,direction,dx:x-pt.x,dy:y-pt.y};
+ droppedWalkers.delete(look);document.body.classList.add('platform-grabbing');
+ try{e.target.setPointerCapture?.(e.pointerId)}catch{}
+ if(e.cancelable)e.preventDefault();
+},true);
+addEventListener('pointermove',dragWalker,{passive:true,capture:true});
+addEventListener('pointerup',dropWalker,true);addEventListener('pointercancel',dropWalker,true);addEventListener('lostpointercapture',dropWalker,true);addEventListener('blur',()=>dropWalker());
+function arrangedWalkers(people,ts,anchor,rail){
+ walkerAnchor=anchor;walkerRail=Math.round(rail+1);
+ const ground=people.filter(p=>p[2]!==heldWalker?.look&&!droppedWalkers.has(p[2]));
+ const air=[];
+ if(mode!=='home'||motion||distance>.2||mixView<.995||platformReadyAt===null){walkTargets=[];return {ground,air}}
+ for(const [look,d] of droppedWalkers){
+  const min=d.side<0?8:Math.min(w-8,anchor+74),max=d.side<0?Math.max(8,anchor-74):w-8;
+  const land=clamp(d.x,min,max),age=Math.max(0,ts-d.at),duration=mq.matches?0:300;
+  if(age<duration){
+   const t=age/duration;
+   air.push([lerp(d.x,land,smooth(t)),lerp(d.y,walkerRail,t*t),look,0,d.direction,1]);
+   continue;
+  }
+  const len=max-min,forward=d.direction>0,initial=forward?land-min:2*len-land+min;
+  const offset=len>0?inRange(initial+(mq.matches?0:(age-duration)*.014),2*len):0;
+  const x=min+Math.min(offset,2*len-offset),direction=offset<len?1:-1;
+  ground.push([x,walkerRail,look,mq.matches?0:(age-duration)*.0069,direction,1]);
+ }
+ if(heldWalker)air.push([heldWalker.x,heldWalker.y,heldWalker.look,0,heldWalker.direction,1]);
+ walkTargets=ground.filter(p=>p[0]>=0&&p[0]<=w&&Math.abs(p[0]-anchor)>68);
+ return {ground,air};
 }
 const platformWalks=[
  // Side, direction, path, walking speed, and entry delay after the camera settles.
@@ -341,8 +412,9 @@ function frame(ts){
  // Lights and weather are drawn after the scenery wash, not dimmed with the buildings.
  ambient(ts,scenery,rail,anchor);
  const entering=openingCoach(ts,anchor);
- const platformPeople=entering.phase==='parked'?platform(ts,anchor,rail):[];
+ const originalPeople=entering.phase==='parked'?platform(ts,anchor,rail):[];
  if(entering.phase!=='parked')platformReadyAt=null;
+ const {ground:platformPeople,air:liftedPeople}=arrangedWalkers(originalPeople,ts,anchor,rail);
  canvas.dataset.introCoach=entering.phase;
  canvas.dataset.coachX=String(Math.round(entering.x));
  if(platformPeople.length){
@@ -356,6 +428,8 @@ function frame(ts){
  coach(entering.x+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting||entering.rolling);
  c.globalAlpha=1;
  coachArrival(ts,anchor,rail-2);
+ for(const riderPose of liftedPeople)rider(...riderPose);
+ canvas.dataset.draggingWalker=heldWalker?'yes':'no';
  canvas.dataset.platformWalkers=String(platformPeople.filter(([x])=>x>0&&x<w&&Math.abs(x-anchor)>67).length);
  if(burst&&!mq.matches){
   const b=burst, n=b.points===100?36:b.points>=85?28:b.points>=60?20:b.points?12:5;
@@ -389,5 +463,5 @@ size();addEventListener('resize',size,{passive:true});globalThis.visualViewport?
 function to(target){target=clamp(target,0,3500);if(motion&&motion.to===target)return Math.max(0,Math.ceil(until-performance.now()));
  const delta=Math.abs(target-distance);if(delta<.2||mq.matches){distance=target;motion=null;until=0;return 0}
  const ms=clamp(550+delta*1.35,690,1530),now=performance.now();until=now+ms;motion={from:distance,to:target,start:now,ms};return ms}
-return {to,arrive(bell){if(!mq.matches){arrivalAt=performance.now();arrivalBell=typeof bell==='function'?bell:null}},depart(){if(!mq.matches)departureAt=performance.now()},view(v){mode=v;if(v==='home'){burst=null;departureAt=null}else{arrivalAt=null;arrivalBell=null;platformReadyAt=null}},isMoving:()=>!!motion,feedback(points,ink,score){burst={points,ink,score,at:performance.now()}}};
+return {to,arrive(bell){if(!mq.matches){arrivalAt=performance.now();arrivalBell=typeof bell==='function'?bell:null}},depart(){if(!mq.matches)departureAt=performance.now()},view(v){mode=v;if(v==='home'){burst=null;departureAt=null}else{arrivalAt=null;arrivalBell=null;platformReadyAt=null;resetWalkerDrag()}},isMoving:()=>!!motion,feedback(points,ink,score){burst={points,ink,score,at:performance.now()}}};
 })();

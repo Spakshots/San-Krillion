@@ -503,7 +503,7 @@ function installTitlePull(){
  let pull=null;
  const root=document.documentElement,body=document.body;
  const enabled=()=>body.classList.contains('home-view')&&!dialog.open&&
-   matchMedia('(pointer:coarse)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+   matchMedia('(pointer:coarse) and (max-width:950px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const reset=()=>{pull=null;body.classList.remove('phone-pulling');root.style.removeProperty('--phone-squeeze')};
  document.addEventListener('touchstart',e=>{
   if(!enabled()||window.scrollY>1||e.touches.length!==1||e.target.closest?.('button,a,input,select,textarea,dialog'))return;

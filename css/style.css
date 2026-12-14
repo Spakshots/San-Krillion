@@ -508,31 +508,19 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 
 .score-disclosure-body{display:flow-root}
 
-/* Let the viewport and the painted San Diego sky meet through the iOS safe area. */
-:root{--sky-edge:#181533;background-color:var(--sky-edge)}
-body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
-#mesa-world{background-color:var(--sky-edge)}
-.home-view .top,.ride-view .top{top:env(safe-area-inset-top,0px)}
-.title-screen{min-height:calc(100svh - env(safe-area-inset-top,0px))}
-.home-view .top{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
-@media (pointer:coarse),(max-width:720px){
- body::after{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 32px);z-index:1;pointer-events:none;background:linear-gradient(to bottom,var(--sky-edge),transparent)}
-}
 .scene-title h1 img{filter:drop-shadow(2px 2px 0 #d3394b) drop-shadow(0 5px 0 #69182c) drop-shadow(0 8px 0 #190e1c)}
 .scene-kicker{color:#fff5f5;text-shadow:0 2px 0 #921a35}
 .title-screen .boarding .board-button{background:#fffafa;border-color:#fffafa;color:#65172b;box-shadow:0 4px 0 #951932,0 0 18px #d3374b2b}
 .title-screen .boarding .board-button:hover{background:#fff0f1}
 .title-screen .boarding .board-button:active{box-shadow:0 2px 0 #951932}
-@media(min-width:721px){
- .home-view .top{padding-left:max(19px,env(safe-area-inset-left,0px));padding-right:max(19px,env(safe-area-inset-right,0px))}
-}
-
 /* Mobile keeps native scroll and bounce. The canvas paints the sky and unobtrusive foreground. */
-@media (pointer:coarse) and (max-width:950px),(max-width:720px){
- :root{--platform-edge:#382738}
- html,body{overscroll-behavior-y:auto;background-image:linear-gradient(180deg,var(--sky-edge),var(--platform-edge));background-attachment:fixed}
- body{padding-bottom:env(safe-area-inset-bottom,0px)}
- body::after{content:none}
+@media (pointer:coarse) and (max-width:950px){
+ :root{--sky-edge:#181533;--platform-edge:#382738}
+ html,body{overscroll-behavior-y:auto;background-color:var(--sky-edge);background-image:linear-gradient(180deg,var(--sky-edge),var(--platform-edge));background-attachment:fixed}
+ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+ #mesa-world{background-color:var(--sky-edge)}
+ .home-view .top,.ride-view .top{top:env(safe-area-inset-top,0px)}
+ .home-view .top{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
  .title-screen{min-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 }
 
@@ -540,7 +528,7 @@ body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
 .arrival-replay[disabled]{opacity:.6}
 
 /* A damped pull on the title, without handing the gesture to Safari's refresh action. */
-@media (pointer:coarse){
+@media (pointer:coarse) and (max-width:950px){
  html:has(body.home-view),body.home-view{overscroll-behavior-y:none}
  .home-view #mesa-world{transform-origin:50% 100%;transform:scaleY(calc(1 - var(--phone-squeeze,0)));transition:transform 420ms cubic-bezier(.23,.82,.30,1),filter 420ms ease-out}
  .home-view.phone-pulling #mesa-world{transition:none}
@@ -559,7 +547,7 @@ body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
 @media(max-width:360px){.scorecard-brand{gap:8px}.scorecard-brand img{width:105px}.scene-under .arrival-replay{flex-basis:auto}}
 
 /* Fade only the last few pixels into the phone's edge colors. No image scaling. */
-@media (pointer:coarse) and (max-width:950px),(max-width:720px){
+@media (pointer:coarse) and (max-width:950px){
  #mesa-world{
   --edge-fade-top:clamp(13px,calc(13px + env(safe-area-inset-top,0px) * .22),24px);
   --edge-fade-bottom:clamp(14px,calc(14px + env(safe-area-inset-bottom,0px) * .28),24px);
@@ -567,3 +555,6 @@ body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
   mask-image:linear-gradient(180deg,transparent 0,#000 var(--edge-fade-top),#000 calc(100% - var(--edge-fade-bottom)),transparent 100%);
  }
 }
+
+.home-view.platform-grab{cursor:grab}
+.home-view.platform-grabbing,.home-view.platform-grabbing *{cursor:grabbing;user-select:none;-webkit-user-select:none}
