@@ -1,3 +1,3 @@
 # San Krillion
 
-An unofficial seven-stop SDSU trivia game. This repository contains the public website build.
+An unofficial SDSU daily trivia game. The web game runs locally in your browser; a scoreboard endpoint handles public rankings. This repository contains only the deployable public website files.
