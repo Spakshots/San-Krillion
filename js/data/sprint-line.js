@@ -823,12 +823,12 @@ for(const r of (typeof SAN_SPRING==='undefined'?[]:SAN_SPRING)){
  bank.push(...questions);lastDay=r.date;
 }
 const topical={};
-for(const x of [...(typeof SAN_SUBJECT_ROTATION==='undefined'?[]:SAN_SUBJECT_ROTATION),...(typeof SAN_CATEGORICAL_TOPICS==='undefined'?[]:SAN_CATEGORICAL_TOPICS),...(typeof SAN_HOUSING_STOP_TOPICS==='undefined'?[]:SAN_HOUSING_STOP_TOPICS),...(typeof SAN_GREEK_TOPIC_ROTATION==='undefined'?[]:SAN_GREEK_TOPIC_ROTATION)]){
- const day=days[x.date];
- if(!day||topical[x.date]||!day.ids.includes(x.old)||claimed.has(x.id)||usedPrompts.has(norm(x.question)))throw Error('Invalid topical swap '+x.date);
+for(const x of [...(typeof SAN_SUBJECT_ROTATION==='undefined'?[]:SAN_SUBJECT_ROTATION),...(typeof SAN_CATEGORICAL_TOPICS==='undefined'?[]:SAN_CATEGORICAL_TOPICS),...(typeof SAN_HOUSING_STOP_TOPICS==='undefined'?[]:SAN_HOUSING_STOP_TOPICS),...(typeof SAN_GREEK_TOPIC_ROTATION==='undefined'?[]:SAN_GREEK_TOPIC_ROTATION),...(typeof SAN_DEC15_SCOPE==='undefined'?[]:SAN_DEC15_SCOPE)]){
+ const day=days[x.date],slots=topical[x.date]??day?.ids;
+ if(!slots?.includes(x.old)||claimed.has(x.id)||usedPrompts.has(norm(x.question)))throw Error('Invalid topical swap '+x.date);
  const q={id:x.id,tag:x.tag,q:x.question,note:x.note,src:x.sources[0],extraSources:x.sources.slice(1),a:merge(x.answers),sprint:true};
  if(q.a.length<6)throw Error('Incomplete topical prompt '+x.id);
- topical[x.date]=day.ids.map(id=>id===x.old?x.id:id);
+ topical[x.date]=slots.map(id=>id===x.old?x.id:id);
  claimed.add(x.id);usedPrompts.add(norm(x.question));bank.push(finalize(q));
 }
 return {start:WELCOME_START,end:lastDay,days,bank,tiers,tier,topical};
