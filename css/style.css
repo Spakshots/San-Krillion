@@ -628,3 +628,43 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 .missing-answer-form small,.missing-answer-status{color:#eadde3;font:500 12px/1.25 var(--readout)}
 .missing-answer-status{margin:5px 0 0}
 .missing-answer-status:empty{display:none}
+
+/* Touch keyboard overlay: laid out in the visible area, not the full canvas. */
+.ride-keyboard .ride.answering{overflow:visible}
+.ride-keyboard .ride.answering .stage-layout{
+ position:fixed;inset:var(--ride-keyboard-top) 0 auto;width:min(calc(100% - 24px),690px);
+ height:var(--ride-keyboard-height);min-height:0;z-index:3;overflow:auto;overscroll-behavior:contain;
+ grid-template-rows:auto auto 1fr;gap:10px;align-content:start;
+ padding:12px 7px 8px;
+}
+.ride-keyboard .stage-layout .round-hud{grid-row:1}
+.ride-keyboard .stage-layout .prompt-card{grid-row:2;width:100%;padding:10px 13px}
+.ride-keyboard .ride.answering .prompt-card .question{font-size:clamp(18px,2.2vw,24px);margin:5px 0}
+.ride-keyboard .ride.answering .prompt-card .hint{font-size:11px}
+.ride-keyboard .stage-layout .answer-dock{grid-row:3;align-self:start;--dial:42px;--field:44px;--go:55px;--gap:8px}
+.ride-keyboard .stage-layout .answer-status{height:34px}
+.ride-keyboard-tight .stage-layout .round-hud{display:none}
+.ride-keyboard-tight .ride.answering .stage-layout{grid-template-rows:auto 1fr;gap:7px;padding-top:6px}
+.ride-keyboard-tight .stage-layout .prompt-card{grid-row:1}
+.ride-keyboard-tight .stage-layout .answer-dock{grid-row:2}
+
+/* Landscape tablets have room to see the question and answer dock side by side. */
+@media (any-pointer:coarse) and (orientation:landscape) and (min-width:768px) and (min-height:500px){
+ .ride.answering .stage-layout{
+  width:min(calc(100% - 64px),1180px);grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  grid-template-rows:auto minmax(18px,1fr) auto minmax(24px,.36fr);
+  column-gap:clamp(22px,3vw,48px);
+ }
+ .ride.answering .stage-layout .round-hud{grid-column:1/-1}
+ .ride.answering .stage-layout .prompt-card{grid-area:3/1;width:100%}
+ .ride.answering .stage-layout .answer-dock{grid-area:3/2;align-self:center}
+ .ride-keyboard .ride.answering .stage-layout{
+  width:min(calc(100% - 44px),1180px);grid-template-rows:auto 1fr;
+  align-content:start;align-items:start;gap:12px clamp(16px,2vw,38px);
+ }
+ .ride-keyboard .ride.answering .stage-layout .prompt-card{grid-area:2/1}
+ .ride-keyboard .ride.answering .stage-layout .answer-dock{grid-area:2/2;align-self:start}
+ .ride-keyboard-tight .ride.answering .stage-layout{grid-template-rows:1fr}
+ .ride-keyboard-tight .ride.answering .stage-layout .prompt-card{grid-area:1/1}
+ .ride-keyboard-tight .ride.answering .stage-layout .answer-dock{grid-area:1/2}
+}

@@ -28,11 +28,46 @@ document.querySelector('#mesa-world').addEventListener('san-door-open',()=>chime
 const today=()=>M.cityDate(), label=d=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).format(new Date(d+'T12:00:00Z'));
 function flash(message){const t=$('#toast');t.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.textContent='',3200)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+// iPadOS changes the visual viewport when its keyboard opens without
+// resizing the layout viewport. Keep the current prompt and dock together.
+const typingViewport=window.visualViewport;
+const touchTyping=matchMedia('(any-pointer: coarse)');
+let typingFrame=0,typingWidth=0,typingFullHeight=0;
+function syncRideKeyboard(){
+ const body=document.body,v=typingViewport;
+ const field=document.activeElement?.id==='guess';
+ if(v&&touchTyping.matches){
+  const width=document.documentElement.clientWidth;
+  const height=Math.max(v.height,innerHeight,document.documentElement.clientHeight);
+  if(width!==typingWidth){typingWidth=width;typingFullHeight=height}
+  else if(!field)typingFullHeight=height;
+  else typingFullHeight=Math.max(typingFullHeight,height);
+ }
+ const active=!!(v&&touchTyping.matches&&field&&Math.abs(v.scale-1)<.04&&typingFullHeight-v.height>=100);
+ body.classList.toggle('ride-keyboard',active);
+ body.classList.toggle('ride-keyboard-tight',active&&v.height<260);
+ if(active){
+  body.style.setProperty('--ride-keyboard-top',Math.round(v.offsetTop)+'px');
+  body.style.setProperty('--ride-keyboard-height',Math.floor(v.height)+'px');
+ }else{
+  body.style.removeProperty('--ride-keyboard-top');
+  body.style.removeProperty('--ride-keyboard-height');
+ }
+}
+function queueRideKeyboard(){
+ if(!typingFrame)typingFrame=requestAnimationFrame(()=>{typingFrame=0;syncRideKeyboard()})
+}
+typingViewport?.addEventListener('resize',queueRideKeyboard,{passive:true});
+typingViewport?.addEventListener('scroll',queueRideKeyboard,{passive:true});
+addEventListener('resize',queueRideKeyboard,{passive:true});
+document.addEventListener('focusin',queueRideKeyboard);
+document.addEventListener('focusout',queueRideKeyboard);
+
 function mount(markup,navName='play',focus=true,scene=false){
  const riding=markup.startsWith('<section class="ride');
  MesaWorld.view(scene?'home':riding?'ride':'utility');document.body.classList.toggle('home-view',scene);document.body.classList.toggle('ride-view',riding);
  if(!scene)document.body.classList.remove('first-load');
- main.innerHTML=markup;if(focus){window.scrollTo(0,0);main.focus({preventScroll:true})}
+ main.innerHTML=markup;syncRideKeyboard();if(focus){window.scrollTo(0,0);main.focus({preventScroll:true})}
 }
 function stop(){clearInterval(timer);timer=null}
 function midnightAfter(now){const start=+now,d=M.cityDate(now);let lo=start,hi=start+27*3600000;while(hi-lo>1000){const mid=Math.floor((lo+hi)/2);if(M.cityDate(new Date(mid))===d)lo=mid;else hi=mid}return hi}
@@ -92,7 +127,7 @@ function choosePractice(){
  <form id="practice-select-form" class="rider-form"><label for="practice-select">Practice round</label><select id="practice-select">${PRACTICE_PACKS.map((pack,i)=>`<option value="${i}" ${i===current?'selected':''}>Round ${i+1}${i===66?' · Campus essentials':i===67?' · Greek life & athletics':i===68?' · Streets & stadiums':i===69?' · Campus shortcuts':i===70?' · San Diego by trolley':dateLabel(i)?' · '+label(dateLabel(i))+' · '+html(SAN_SPRINT.days[dateLabel(i)].theme):''}${currentRecord(i)?' · '+M.score(currentRecord(i).rows)+' pts':''}</option>`).join('')}</select><button class="btn primary">Start round</button></form>`);
  $('#practice-select-form').addEventListener('submit',e=>{e.preventDefault();const pick=Number($('#practice-select').value);dialog.close();start('practice',today(),pick)});
 }
-const validRider=value=>/^[A-Za-z0-9][A-Za-z0-9 _-]{1,22}[A-Za-z0-9]$/.test(value);
+const validRider=value=>/^[A-Za-z0-9][A-Za-z0-9 _-]{1,38}[A-Za-z0-9]$/.test(value);
 function start(mode,day=today(),pick){
  if(mode!=='replay'&&!(mode==='daily'&&db.results[day])&&!validRider(prefs.rider||'')){
   editRider(()=>start(mode,day,pick));return
@@ -492,7 +527,7 @@ function showMenu(openOptions=false){
  <button data-menu="rider">Rider name</button><button data-menu="help">How to play</button><button data-menu="sources">Sources</button></details>`)
 }
 function editRider(onReady){
- info(onReady?'Pick a username':'Rider username',`<form id="rider-form" class="rider-form"><label for="call-sign">Username</label><input id="call-sign" required minlength="3" maxlength="24" placeholder="MesaRider" value="${html(prefs.rider||'')}" autocomplete="off" autofocus aria-describedby="rider-rules"><small id="rider-rules">3–24 characters. Use letters, numbers, spaces, dashes or underscores. Start and end with a letter or number.</small><button class="btn primary" type="submit">${onReady?'Start ride':'Save username'}</button></form>`);
+ info(onReady?'Pick a username':'Rider username',`<form id="rider-form" class="rider-form"><label for="call-sign">Username</label><input id="call-sign" required minlength="3" maxlength="40" placeholder="MesaRider" value="${html(prefs.rider||'')}" autocomplete="off" autofocus aria-describedby="rider-rules"><small id="rider-rules">3–40 characters. Use letters, numbers, spaces, dashes or underscores. Start and end with a letter or number.</small><button class="btn primary" type="submit">${onReady?'Start ride':'Save username'}</button></form>`);
  const form=$('#rider-form'),field=$('#call-sign');
  field.focus({preventScroll:true});
  field.addEventListener('input',()=>field.setCustomValidity(''));
