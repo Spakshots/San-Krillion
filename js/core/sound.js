@@ -48,7 +48,7 @@ function play(kind,points=0){
   arm();if(!audio||!bellBuffer)return;
   const voice=()=>{
    const now=audio.currentTime+.009,master=audio.createGain();master.gain.value=.62;
-   const positive=kind==='correct'||kind==='preview'||kind==='depart';
+   const positive=kind==='correct'||kind==='preview'||kind==='depart'||kind==='arrive';
    const guard=positive&&audio.createDynamicsCompressor?audio.createDynamicsCompressor():null;
    if(guard){
     guard.threshold.value=-14;guard.knee.value=9;guard.ratio.value=3;
@@ -74,7 +74,11 @@ function play(kind,points=0){
     source.connect(gain).connect(master);source.start(now+offset);
     end=Math.max(end,offset+duration/playbackRate+.04)
    }
-   if(kind==='depart'){
+   if(kind==='arrive'){
+    // Two close, unhurried taps on the same streetcar bell as it brakes into the stop.
+    strike(0,0,.56);strike(.184,0,.43);
+    document.documentElement.dataset.bellSource='tuned';
+   }else if(kind==='depart'){
     // The raised signal hangs briefly, then drops toward the low traction tone.
     strike(0,12,.57);strike(.174,7,.38);strike(.319,0,.51);
     tone(231,.233,.040,.41,'sine',106);tone(403,.254,.018,.34,'sine',179);
@@ -98,7 +102,7 @@ function play(kind,points=0){
    document.documentElement.dataset.lastCue=kind==='correct'&&points===100?'san-krillion':kind;
    setTimeout(()=>{master.disconnect();guard?.disconnect()},Math.ceil((end+.10)*1000));
   };
-  if(audio.state==='running')voice();else audio.resume().then(()=>{if(audio.state==='running')voice()}).catch(()=>{});
+  if(audio.state==='running')voice();else if(kind!=='arrive')audio.resume().then(()=>{if(audio.state==='running')voice()}).catch(()=>{});
  }catch{}
 }
 if(typeof module!=='undefined')module.exports={bellSamples,cues};

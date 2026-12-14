@@ -426,14 +426,14 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 
 /* The scene stays perceptible as a wash of color, never as competing detail. */
 .ride-results .simple-ticket{
- --paper:rgba(16,22,39,.84);
- background:linear-gradient(150deg,#c5dbff31 0%,#6481b417 30%,#788ccc0b 66%,#adc6fe24 100%),var(--paper);
+ --paper:rgba(22,12,17,.78);
+ background:linear-gradient(150deg,#ff8c9a29 0%,#9e3a4f13 30%,#2512190a 66%,#aa40552b 100%),var(--paper);
  -webkit-backdrop-filter:blur(18px) saturate(135%) brightness(.80);
  backdrop-filter:blur(18px) saturate(135%) brightness(.80);
- border:1px solid #bacafa80;border-top-color:#e4ebffb7;border-radius:16px;
- box-shadow:0 3px 6px #090a143d,0 17px 42px #0608168a,inset 0 1px 1px #f1f6ff35,inset 0 -1px 1px #b6cafa1f;
+ border:1px solid #d74a60b8;border-top-color:#fa788ebf;border-radius:16px;
+ box-shadow:0 3px 6px #10050a52,0 17px 42px #0803089e,inset 0 1px 1px #ffb4bf35,inset 0 -1px 1px #b8354c2b;
 }
-@supports not (backdrop-filter:blur(1px)){.ride-results .simple-ticket{--paper:#151d30e8}}
+@supports not (backdrop-filter:blur(1px)){.ride-results .simple-ticket{--paper:#1b0f16eb}}
 .ride.deep-ticket .ride-panel{
  isolation:isolate;overflow:hidden;
  border-color:#ffcf62;box-shadow:0 0 26px #f7b5454d,0 12px 35px #0d080fbb;
@@ -525,4 +525,13 @@ body{background-color:var(--sky-edge);padding-top:env(safe-area-inset-top,0px)}
 .title-screen .boarding .board-button:active{box-shadow:0 2px 0 #951932}
 @media(min-width:721px){
  .home-view .top{padding-left:max(19px,env(safe-area-inset-left,0px));padding-right:max(19px,env(safe-area-inset-right,0px))}
+}
+
+/* Keep artwork behind the phone's safe areas; don't pull the document off the canvas. */
+@media (pointer:coarse) and (max-width:950px),(max-width:720px){
+ html,body{overscroll-behavior-y:none}
+ #mesa-world{inset:0;width:100%;height:100%;min-height:100dvh}
+ body{padding-bottom:env(safe-area-inset-bottom,0px)}
+ body::after{height:calc(env(safe-area-inset-top,0px) + 14px);background:linear-gradient(to bottom,var(--sky-edge),transparent 85%)}
+ .title-screen{min-height:calc(100svh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 }

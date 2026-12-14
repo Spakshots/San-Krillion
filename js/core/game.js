@@ -33,7 +33,15 @@ function home(focus=true){
  <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button></div>
  <p class="scene-credits" id="rollover" data-day="${d}">New route at midnight Pacific.</p></div></section>`,'play',focus,true);
  if(intro){
-  const view=$('.scene-first-load');document.body.classList.add('first-load');MesaWorld.arrive();
+  const view=$('.scene-first-load');document.body.classList.add('first-load');
+  if(prefs.sound){
+   // Browsers that require an activation can unlock on a tap or key during the roll-in.
+   const unlock=new AbortController(),arm=e=>{if(e.isTrusted&&prefs.sound)MesaSfx.arm()};
+   for(const type of ['pointerup','keydown'])document.addEventListener(type,arm,{capture:true,signal:unlock.signal});
+   setTimeout(()=>unlock.abort(),1600);
+   MesaSfx.arm();
+  }
+  MesaWorld.arrive(()=>chime('arrive'));
   setTimeout(()=>{view?.classList.remove('scene-first-load');document.body.classList.remove('first-load')},1050);
  }
  $('#board-form').addEventListener('submit',e=>{e.preventDefault();e.currentTarget.querySelector('.board-button')?.classList.remove('board-ready');start('daily')});homeClock();flushScores()
