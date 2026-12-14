@@ -490,6 +490,22 @@ function academicAnswerInputs(q){
  }
  return additions.size?{...q,extraSources:[...sources],a:q.a.map((row,i)=>additions.has(i)?{...row,names:[...row.names,...additions.get(i)]}:row)}:q
 }
+/* Append verified archive entries without reranking existing choices. */
+function addAthleticArchive(q){
+ if(q.id!=='sprint-aztec-athlete')return q;
+ const owned=new Set(q.a.flatMap(row=>row.names.map(norm)));
+ const comparable=name=>norm(name.replace(/\s+(?:Jr\.?|Sr\.?|II|III|IV)$/i,''));
+ const baseNames=new Set(q.a.map(row=>comparable(row.names[0])));
+ const extraSources=new Set(q.extraSources||[]);
+ const a=[...q.a];
+ for(const [sport,season,url,names] of SAN_SPRINT_MORE_ROSTERS)for(const name of names){
+  if(owned.has(norm(name))||baseNames.has(comparable(name)))continue;
+  const label=sport.replace(/^(mens|womens)-/i,(_,sex)=>sex.slice(0,-1)+"’s ").replace(/-/g,' ');
+  a.push({names:[name],points:85,rarity:pointNames[85],source:url,note:'Listed on the SDSU '+season+' '+label+' roster.'});
+  extraSources.add(url);owned.add(norm(name));baseNames.add(comparable(name));
+ }
+ return {...q,a,extraSources:[...extraSources]};
+}
 function finalize(q){
  const ranked=q.a.map((a,i)=>{
   const candidate=norm(title(a)),obvious=a.names.some(n=>editorialGuess.has(norm(n)));
@@ -516,7 +532,7 @@ function save(day,list,i){
  const current=[];
  for(const q of list){
   if(claimed.has(q.id))throw Error('Repeat '+q.id+' ('+day+')');
-  claimed.add(q.id);samePool.add(fingerprint(q));current.push(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q)))))
+  claimed.add(q.id);samePool.add(fingerprint(q));current.push(addAthleticArchive(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q))))))
  }
  bank.push(...current);
  days[day]={theme:themes[i],ids:current.map(q=>q.id)};
