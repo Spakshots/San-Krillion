@@ -439,6 +439,57 @@ function expandLibraryNames(q){
  }
  return {...q,a,extraSources:[...evidence]};
 }
+/* Alternate input spellings only, tied to the archived code in each prompt. */
+const subjectKey='https://caa.sdsu.edu/_resources/files/curriculum/general-catalog-archive/2010s/2015-2016-general-catalog.pdf#page=121';
+const longSubjects={
+ AE:['Aerospace Engineering'],ACCTG:['Accountancy','Accounting'],CS:['Computer Science'],CONE:['Construction Engineering'],
+ ENS:['Exercise and Nutritional Sciences'],RWS:['Rhetoric and Writing Studies'],SLHS:['Speech Language and Hearing Sciences'],
+ MATH:['Mathematics'],BIOL:['Biology'],CHEM:['Chemistry'],ECON:['Economics'],PSY:['Psychology'],
+ GEOG:['Geography'],GEOL:['Geological Sciences'],NURS:['Nursing'],NUTR:['Nutrition'],HTM:['Hospitality and Tourism Management'],
+ MIS:['Management Information Systems'],TFM:['Television Film and New Media']
+};
+const majorInputs=[
+ ['https://www.sdsu.edu/programs/lgbtq-studies',['LGBTQ+ Studies'],['LGBTQ Plus Studies','LGBTQ+ Studies BA','BA in LGBTQ+ Studies']],
+ ['https://www.sdsu.edu/programs/dance',['Dance'],['BA in Dance','BFA in Dance','Bachelor of Arts in Dance','Bachelor of Fine Arts in Dance']],
+ ['https://business.sdsu.edu/undergrad/information-systems',['Information Systems'],['Management Information Systems','MIS']],
+ ['https://ttf.sdsu.edu/programs/television-film-media',['Television, Film and New Media'],['TFM','TV Film and New Media']],
+ ['https://slhs.sdsu.edu/academics/ba',['Speech, Language and Hearing Sciences'],['Speech Language Hearing Sciences','BA in SLHS']],
+ ['https://www.sdsu.edu/programs/womens-studies',["Women's and Gender Studies","Women's Studies"],["Women's, Gender, and Sexuality Studies",'Womens and Gender Studies']],
+ ['https://rhetoric.sdsu.edu/undergraduate/major',['Writing and Rhetoric','Rhetoric and Writing Studies'],['Rhetoric and Writing Studies','RWS']]
+];
+function academicAnswerInputs(q){
+ const course=/^sprint-(?:courses|math-100|catalog-.*)$/.test(q.id);
+ const major=/^sprint-(?:allmajors|major-.*|artsmajor|psfamajors)$/.test(q.id);
+ if(!course&&!major)return q;
+ const owned=new Set(q.a.flatMap(row=>row.names.map(norm))),possibilities=new Map(),sources=new Set(q.extraSources||[]);
+ function propose(i,alias,url){
+  const key=norm(alias);if(!key||owned.has(key))return;
+  if(!possibilities.has(key))possibilities.set(key,new Map());
+  possibilities.get(key).set(i,[alias,url]);
+ }
+ q.a.forEach((row,i)=>{
+  const canonical=row.names[0];
+  if(course){
+   const code=canonical.match(/^([A-Z][A-Z ]*)\s(\d{3}[A-Z]?)$/);
+   if(code)for(const expanded of longSubjects[code[1].replace(/ /g,'')]||[]){
+    propose(i,expanded+' '+code[2],subjectKey);
+   }
+   if(norm(canonical)==='math124')for(const v of ['Bio Calculus','Calculus for Biology','Calc for the Life Sciences']){
+    propose(i,v,'https://math.sdsu.edu/courses/syllabi_math/math124');
+   }
+  }else for(const [url,anchors,variants] of majorInputs){
+   if(anchors.some(a=>norm(a)===norm(canonical)))for(const v of variants)propose(i,v,url);
+  }
+ });
+ const additions=new Map();
+ for(const providers of possibilities.values()){
+  if(providers.size!==1)continue;
+  const [[i,[name,url]]]=providers;
+  if(!additions.has(i))additions.set(i,[]);
+  additions.get(i).push(name);sources.add(url)
+ }
+ return additions.size?{...q,extraSources:[...sources],a:q.a.map((row,i)=>additions.has(i)?{...row,names:[...row.names,...additions.get(i)]}:row)}:q
+}
 function finalize(q){
  const ranked=q.a.map((a,i)=>{
   const candidate=norm(title(a)),obvious=a.names.some(n=>editorialGuess.has(norm(n)));
@@ -465,7 +516,7 @@ function save(day,list,i){
  const current=[];
  for(const q of list){
   if(claimed.has(q.id))throw Error('Repeat '+q.id+' ('+day+')');
-  claimed.add(q.id);samePool.add(fingerprint(q));current.push(expandLibraryNames(verifyCampusAliases(finalize(q))))
+  claimed.add(q.id);samePool.add(fingerprint(q));current.push(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q)))))
  }
  bank.push(...current);
  days[day]={theme:themes[i],ids:current.map(q=>q.id)};
