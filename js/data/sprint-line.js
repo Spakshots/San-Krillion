@@ -622,6 +622,62 @@ function diningAnswerInputs(q){
  }
  return {...q,a,extraSources:[...evidence]};
 }
+/* Public city map names plus straightforward ways to type those names. */
+const localParksMap='https://www.sandiego.gov/sites/default/files/2025-12/college-area-cpu.pdf#page=39';
+const sdPublicLibraries='https://www.sandiego.gov/public-library/locations';
+function municipalAnswerInputs(q){
+ const park=/^sprint-(?:localparks|week-city-parks|park-(?:a|community|valley|three|garden))$/.test(q.id);
+ const road=q.id.startsWith('sprint-city-roads-');
+ const library=/^sprint-(?:week-library-branches|library-letters|nearby-study)$/.test(q.id);
+ if(!park&&!road&&!library)return q;
+ const taken=new Set(q.a.flatMap(r=>r.names.map(norm))),sources=new Set(q.extraSources||[]),candidates=new Map();
+ function offer(i,name,url){
+  if(!name||taken.has(norm(name)))return;
+  if(!candidates.has(norm(name)))candidates.set(norm(name),new Map());
+  candidates.get(norm(name)).set(i,[name,url]);
+ }
+ q.a.forEach((row,i)=>{
+  const name=row.names[0];
+  if(library&&/ Library$/i.test(name)&&/^(?:sprint-week-library-branches|sprint-library-letters)$/.test(q.id)){
+   const branch=name.replace(/ Library$/i,'');
+   if(!/^Central/i.test(branch)){
+    offer(i,branch+' Branch Library',sdPublicLibraries);
+    offer(i,branch+' Public Library',sdPublicLibraries);
+   }
+  }
+  if(park&&/ (?:Community|Neighborhood|Regional|Mini|Pocket)[ -]Park(?: & Recreation Center)?$/i.test(name)){
+   offer(i,name.replace(/ (?:Community|Neighborhood|Regional|Mini|Pocket)[ -]Park(?: & Recreation Center)?$/i,' Park'),q.src);
+  }
+  if(road){
+   // Municipal data uses leading zeroes on a subset of single-digit ordinals.
+   for(const n of row.names){
+    const plain=n.replace(/^0([1-9](?:st|nd|rd|th))\b/i,'$1');
+    if(plain!==n)offer(i,plain,q.src);
+   }
+  }
+ });
+ const extras=new Map();
+ for(const options of candidates.values()){
+  if(options.size!==1)continue;
+  const [[i,[name,url]]]=options;
+  if(!extras.has(i))extras.set(i,[]);
+  extras.get(i).push(name);sources.add(url);taken.add(norm(name));
+ }
+ const a=q.a.map((row,i)=>extras.has(i)?{...row,names:[...row.names,...extras.get(i)]}:row);
+ if(q.id==='sprint-localparks')for(const value of [
+  'Hardy Elementary Joint-Use Park|Hardy Joint Use Park',
+  'Harriet Tubman Joint-Use Park|Tubman Joint Use Park',
+  'Language Academy Joint-Use Park|Language Academy Park',
+  'Cricket Park'
+ ]){
+  const names=value.split('|').filter(name=>!taken.has(norm(name)));
+  if(!names.length)continue;
+  names.forEach(n=>taken.add(norm(n)));
+  a.push({names,points:85,rarity:pointNames[85],source:localParksMap});
+  sources.add(localParksMap);
+ }
+ return {...q,a,extraSources:[...sources]};
+}
 function finalize(q){
  const ranked=q.a.map((a,i)=>{
   const candidate=norm(title(a)),obvious=a.names.some(n=>editorialGuess.has(norm(n)));
@@ -648,7 +704,7 @@ function save(day,list,i){
  const current=[];
  for(const q of list){
   if(claimed.has(q.id))throw Error('Repeat '+q.id+' ('+day+')');
-  claimed.add(q.id);samePool.add(fingerprint(q));current.push(diningAnswerInputs(organizationAnswerInputs(addAthleticArchive(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q))))))))
+  claimed.add(q.id);samePool.add(fingerprint(q));current.push(municipalAnswerInputs(diningAnswerInputs(organizationAnswerInputs(addAthleticArchive(academicAnswerInputs(expandLibraryNames(verifyCampusAliases(finalize(q)))))))))
  }
  bank.push(...current);
  days[day]={theme:themes[i],ids:current.map(q=>q.id)};
