@@ -14,7 +14,7 @@ function currentPlate(){
  if(atlases.has(phase))return atlases.get(phase);
  const base=loadPlate(plates[phase]);
  const join=loadPlate(phase==='Day'?'route-join-day.webp':'route-join-sunset.webp');
- const sky=phase==='Night'?loadPlate('night-sky-layer.webp'):null;
+ const sky=phase==='Night'?loadPlate('night-sky-stucco-mask.webp'):null;
  if(!base.naturalWidth||!join.naturalWidth||sky&&!sky.naturalWidth)return pendingPlate;
  const scene=document.createElement('canvas');scene.width=base.naturalWidth;scene.height=base.naturalHeight;
  const paint=scene.getContext('2d');paint.drawImage(base,0,0);paint.drawImage(join,1216,0);
