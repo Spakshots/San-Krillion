@@ -1,8 +1,9 @@
 /* An original D-major trolley bell. Only the miss/stop cues use mechanical noise. */
 const MesaSfx=(()=>{
-let audio,bellBuffer,arrivalBuffer;
+let audio,bellBuffer,arrivalBuffer,brushBuffer;
 const cues=Object.freeze({
  10:[[0,0,.68],[.173,0,.34]],
+ 15:[[0,0,.71],[.170,1,.34]],
  20:[[0,0,.75],[.168,2,.39]],
  30:[[0,0,.82],[.158,4,.46]],
  60:[[0,0,.86],[.150,4,.52],[.311,7,.24]],
@@ -102,6 +103,22 @@ function play(kind,points=0){
     strike(0,12,.57);strike(.174,7,.38);strike(.319,0,.51);
     tone(231,.233,.040,.41,'sine',106);tone(403,.254,.018,.34,'sine',179);
     document.documentElement.dataset.bellSource='tuned';
+   }else if(kind==='door-slide'){
+    // A short, soft scrape of air, with no bell or note.
+    const length=.125,t=now;
+    if(!brushBuffer){
+     brushBuffer=audio.createBuffer(1,Math.round(audio.sampleRate*length),audio.sampleRate);
+     const sample=brushBuffer.getChannelData(0);
+     for(let i=0;i<sample.length;i++){
+      const u=i/sample.length,attack=Math.min(1,u/.16),release=(1-u)**1.7;
+      sample[i]=(Math.random()*2-1)*attack*release;
+     }
+    }
+    const brush=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain();
+    brush.buffer=brushBuffer;filter.type='bandpass';filter.Q.value=.67;
+    filter.frequency.setValueAtTime(1720,t);filter.frequency.exponentialRampToValueAtTime(970,t+length);
+    level.gain.value=.155;
+    brush.connect(filter).connect(level).connect(master);brush.start(t);end=Math.max(end,length+.04);
    }else if(kind==='advance'){
     tone(428,0,.037,.065,'sine',307);
     mechanical(.004,.025,.026,1150);

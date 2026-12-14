@@ -48,7 +48,7 @@ function poly(points,f){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(Math.
 const cabinWindows=[-55,-41,-27,16,30,44];
 const onboard=new Set([0,2,5]);
 const boarding=new Map(),naturalRideEvents=new Map(),seatedUntil=new Map();
-let doorsSince=0,doorsUntil=0,hoverDoor=0,doorFrameAt=0;
+let doorsSince=0,doorsUntil=0,hoverDoor=0,doorFrameAt=0,doorSoundLatch=false;
 function addPassenger(){
  const all=Array.from({length:cabinWindows.length*2},(_,i)=>i);
  const vacant=all.filter(i=>!onboard.has(i));
@@ -321,7 +321,7 @@ let walkTargets=[],heldWalker=null,walkerAnchor=0,walkerRail=0;
 const droppedWalkers=new Map();
 function resetWalkerDrag(){
  walkTargets=[];heldWalker=null;droppedWalkers.clear();
- boarding.clear();naturalRideEvents.clear();seatedUntil.clear();doorsSince=doorsUntil=hoverDoor=doorFrameAt=0;
+ boarding.clear();naturalRideEvents.clear();seatedUntil.clear();doorsSince=doorsUntil=hoverDoor=doorFrameAt=0;doorSoundLatch=false;
  document.body.classList.remove('platform-grab','platform-grabbing');
 }
 function walkerPoint(e){
@@ -609,6 +609,8 @@ function frame(ts){
  const passengers=boardingPoses(ts,anchor,rail);
  const open=mode==='home'&&entering.phase==='parked'
   ?Math.max(doorsOpen(ts),previewDoors(ts,anchor,rail)):0;
+ if(open>.12&&!doorSoundLatch){doorSoundLatch=true;canvas.dispatchEvent(new Event('san-door-open'))}
+ else if(open<.04)doorSoundLatch=false;
  coach(coachX,coachY,rolling||starting||entering.rolling,open);
  c.globalAlpha=1;
  coachArrival(ts,anchor,rail-2);

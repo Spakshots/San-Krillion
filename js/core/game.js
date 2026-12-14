@@ -10,7 +10,20 @@ const empty=()=>({results:{},pending:null});
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||empty();if(!db.results||typeof db.results!=='object')db=empty()}catch{db=empty()}
 let state=null, result=null, timer=null, toastTimer=null, suggestions=[], suggestionKey="", chosenSuggestion=0, lastMiss=-1000;
 const prefs=db.prefs||={call:''};if(!prefs.soundMode){prefs.sound=true;prefs.soundMode='on'}
-function chime(kind,points){if(prefs.sound)MesaSfx.play(kind,points)}
+let uiCueSerial=0;
+function chime(kind,points){
+ if(prefs.sound){uiCueSerial++;MesaSfx.play(kind,points)}
+}
+document.addEventListener('click',e=>{
+ if(!e.isTrusted||!prefs.sound)return;
+ const target=e.target.closest?.('button,summary,input[type="button"],input[type="submit"]');
+ if(!target||target.matches(':disabled,[aria-disabled="true"],#hear-trolley'))return;
+ // Unlock audio inside the gesture. Wait for the action to play its own sound.
+ const before=uiCueSerial;
+ MesaSfx.arm();
+ setTimeout(()=>{if(uiCueSerial===before)chime('advance')},0);
+},true);
+document.querySelector('#mesa-world').addEventListener('san-door-open',()=>chime('door-slide'));
 const today=()=>M.cityDate(), label=d=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).format(new Date(d+'T12:00:00Z'));
 function flash(message){const t=$('#toast');t.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.textContent='',3200)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
