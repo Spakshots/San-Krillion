@@ -280,7 +280,8 @@ function submit(){
  if(suggestions.length){drawCorrection();inp.focus({preventScroll:true})}
  else {
   const feedback=$('#feedback');feedback.textContent='Not an answer';
-  inp.setAttribute('aria-invalid','true');inp.focus({preventScroll:true});inp.select();
+  inp.setAttribute('aria-invalid','true');inp.focus({preventScroll:true});
+  const end=inp.value.length;inp.setSelectionRange(end,end);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&inp.animate){
    inp.getAnimations().forEach(a=>a.cancel());
    inp.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(5px)'},{transform:'translateX(-4px)'},{transform:'translateX(3px)'},{transform:'translateX(0)'}],{duration:230,easing:'ease-out'})
