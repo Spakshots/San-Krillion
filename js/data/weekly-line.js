@@ -43,6 +43,12 @@ const ROTATING_STOPS=Object.freeze([
  ['week-engineer-clubs','week-student-clubs','week-as-gov','week-green-campus','reserve-sd-events','reserve-stages','week-nights','week-music'],
  ['week-zoo-wildlife','reserve-birch','week-fitness','week-water-classes','week-airports','reserve-national-parks','week-local-colleges','week-san-holidays']
 ].map(group=>Object.freeze(group)));
+// Date-pinned people prompts do not modify published boards or practice cohorts.
+const PEOPLE_SPOTLIGHT = Object.freeze({
+ '2026-12-22': [2,'current-aztecs-26'],
+ '2026-12-24': [5,'current-ifc-board-26'],
+ '2026-12-26': [5,'current-cpa-board-26']
+});
 function dailyQuestionIds(day,bank=WEEK_BANK){
  const scheduled=MESA_WEEK[day];
  if(scheduled)return scheduled.ids.slice();
@@ -67,5 +73,7 @@ function dailyQuestionIds(day,bank=WEEK_BANK){
   if(railDay&&TROLLEY_TRIVIA.has(ids[slot]))continue;
   replace(slot,ROTATING_STOPS[slot],lineWeek+slot);
  }
+ const spotlight=PEOPLE_SPOTLIGHT[day];
+ if(spotlight&&available.has(spotlight[1]))ids[spotlight[0]]=spotlight[1];
  return ids;
 }
