@@ -26,7 +26,9 @@ const data=JSON.parse(inspect(`JSON.stringify((()=>{
    const daily=scoredQuestion(q,{mode:'daily',rarityEdition:SAN_SPRINT_DAY_EDITION,day:date});
    const practice=scoredQuestion(q,{mode:'practice',edition:SAN_SPRINT_EDITION,pack:p});
    if(daily!==practice||scoredQuestion(q,{mode:'daily',rarityEdition:3,day:date})!==q||scoredQuestion(q,{mode:'practice',edition:6,pack:p})!==q)throw Error('Prior or paired score drift '+q.id);
-   if(daily.a.length!==q.a.length||daily.a.some((a,i)=>a!==q.a[i]&&(q.a[i].points!==85||a.points!==60||a.names!==q.a[i].names)))throw Error('Illegal score change '+q.id);
+   const expectedBonus=q.id==='sprint-week-traditions'?1:0;
+   if(daily.a.length!==q.a.length+expectedBonus||daily.a.slice(0,q.a.length).some((a,i)=>a!==q.a[i]&&(q.a[i].points!==85||a.points!==60||a.names!==q.a[i].names)))throw Error('Illegal score change '+q.id);
+   if(expectedBonus&&(daily.a.at(-1).names[0]!=='The Koala handouts'||daily.a.at(-1).points!==30))throw Error('Incorrect traditions addition');
    return daily;
   });
   for(const q of questions){

@@ -26,7 +26,9 @@ function balancedSprint(q){
  const count=Math.max(deep.filter(a=>a.familiar).length,Math.min(Math.max(0,deep.length-1),Math.round(deep.length*.35)));
  const toRare=new Set(deep.slice(0,count).map(x=>x.a));
  const tuned=count?{...q,a:q.a.map(a=>toRare.has(a)?{...a,points:60,rarity:'Rare'}:a)}:q;
- balancedSprintQuestions.set(q,tuned);return tuned;
+ const answerSource='https://markfreemanfilms.sdsu.edu/wp-content/uploads/2020/02/Free-Speech-NYTimes.pdf#page=3';
+ const result=q.id==='sprint-week-traditions'?{...tuned,a:[...tuned.a,{names:['The Koala handouts','The Koala','Koala','Koala newspaper'],points:30,rarity:'Schooler',note:'Independent satirical newspaper historically distributed on campus.',source:answerSource}],extraSources:[...tuned.extraSources,answerSource]}:tuned;
+ balancedSprintQuestions.set(q,result);return result;
 }
 const rarityOrders=new WeakMap(),rarityVariants=new WeakMap();
 const rarityDays=new Map(),rarityDayCounts=new Map();
