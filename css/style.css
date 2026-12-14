@@ -583,3 +583,23 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
   50%{translate:0 -7px;box-shadow:0 7px 0 #951932,0 8px 23px #d3374b38}
  }
 }
+
+@font-face{
+ font-family:"San Krillion Wordmark";src:url("../assets/fonts/san-wordmark.woff") format("woff");
+ font-weight:400;font-style:normal;font-display:swap
+}
+.scene-title{container-type:inline-size}
+.scene-title h1.selectable-wordmark{
+ display:block;margin-inline:auto;color:#fffafa;font:400 clamp(22px,8.6vw,84px)/1 "San Krillion Wordmark",monospace;
+ font-size:clamp(22px,9.7cqw,84px);letter-spacing:0;white-space:nowrap;text-transform:uppercase;
+ font-synthesis:none;text-shadow:2px 2px #d3394b,0 5px #69182c,0 8px #190e1c;
+ user-select:text;-webkit-user-select:text;cursor:text
+}
+.selectable-wordmark::selection,.score-wordmark::selection{background:#a3243e;color:#fff}
+@media(max-width:630px){.scene-title h1.selectable-wordmark{font-size:clamp(22px,9.52cqw,51.6px)}}
+@media(min-width:631px) and (max-height:785px){.scene-title h1.selectable-wordmark{font-size:clamp(22px,9.7cqw,71.4px)}}
+.scorecard-brand .score-wordmark{
+ display:block;white-space:nowrap;color:#fffafa;font:400 13px/1 "San Krillion Wordmark",monospace;
+ text-transform:uppercase;text-shadow:1px 2px #a42139;
+ user-select:text;-webkit-user-select:text
+}

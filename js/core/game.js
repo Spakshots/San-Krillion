@@ -46,7 +46,7 @@ function home(focus=true){
  const intro=!playedEntrance&&!matchMedia('(prefers-reduced-motion: reduce)').matches;playedEntrance=true;
  mount(`<section class="title-screen" aria-label="San Krillion title screen">
  <div class="title-shade" aria-hidden="true"></div>
- <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1><span class="visually-hidden">San Krillion</span><img src="./assets/art/title.svg?v=scarlet-white" alt="" width="852" height="84"></h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
+ <div class="scene-title"><div class="scene-kicker">San Diego State edition</div><h1 class="selectable-wordmark">San Krillion</h1><p class="scene-description">Seven stops. Rarer answers take you farther.</p></div>
  <div class="scene-bottom"><form id="board-form" class="boarding"><button class="board-button${ready?' board-ready':''}" type="submit">${done?'View today’s score':pending?'Resume daily':'Begin Ride'}</button></form>
  <div class="scene-under"><button class="scene-how" data-go="practice">Unlimited practice</button><button class="scene-how" data-go="help">How to play</button><button class="scene-how arrival-replay" id="hear-trolley" type="button" aria-label="Hear trolley: replay the arrival with sound"><span aria-hidden="true">♪</span> Hear trolley</button></div>
  <p class="scene-credits" id="rollover" data-day="${d}">New route at midnight Pacific.</p></div></section>`,'play',focus,true);
@@ -362,7 +362,7 @@ function showResults(){
  stop();const r=result,n=M.score(r.rows),z=M.distance(r.rows);
  const stamp=r.mode==='daily'?'Route #'+M.number(r.day):r.mode==='archive'?'Archive #'+M.number(r.day):r.mode==='replay'?'Daily replay':Number.isInteger(r.pack)?(r.timedPractice?'Practice #':'Untimed practice #')+(r.pack+1):'Practice';
  MesaWorld.to(z);mount(ride(`<div class="result-inner run-shell"><article class="run-ticket simple-ticket" aria-labelledby="run-title">
-  <div class="scorecard-brand"><img src="./assets/art/title.svg?v=scarlet-white" alt="San Krillion" width="142" height="14"><span class="simple-route">${stamp}</span></div>
+  <div class="scorecard-brand"><span class="score-wordmark">San Krillion</span><span class="simple-route">${stamp}</span></div>
   <header class="simple-score"><div><h1 id="run-title">${n}<span> pts</span></h1></div>
   ${roundKey(r)?'<div class="simple-standing" id="compare-result" role="status"></div>':''}</header>
   ${roundKey(r)?'<details class="leaderboard" id="leaderboard"><summary>Leaderboard</summary><div class="score-disclosure-body"><p class="leaderboard-note" id="leaderboard-note">Loading this round…</p><ol id="leaderboard-scores"></ol></div></details>':''}

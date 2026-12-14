@@ -2,8 +2,18 @@
 const MesaWorld=(()=>{
 'use strict';
 const canvas=document.querySelector('#mesa-world'),c=canvas.getContext('2d',{alpha:false}),mq=matchMedia('(prefers-reduced-motion: reduce)');
-const nightArt=new Image(),dayArt=new Image();nightArt.src='./assets/art/world-night-clean.webp';dayArt.src='./assets/art/world-day-clean.webp';
-let w=480,h=300,distance=0,until=0,motion=null,day=0,goal=0,dusk=0,duskGoal=0,mode='home',mixView=1,at=0,nextTime=0,burst=null,arrivalAt=null,arrivalBell=null,departureAt=null,platformReadyAt=null,idleWash=.05;
+const plates={Day:'world-day-clean.webp',Sunset:'world-night-clean.webp',Night:'world-midnight.webp'};
+const atlases=new Map();
+let phase='Night';
+function currentPlate(){
+ if(!atlases.has(phase)){const image=new Image();image.src='./assets/art/'+plates[phase];atlases.set(phase,image)}
+ return atlases.get(phase);
+}
+function sceneTime(now){
+ const sun=Mesa.sunAngle(now),falling=Mesa.sunAngle(new Date(+now+360000))<sun;
+ return falling&&sun>=-6&&sun<=6?'Sunset':sun>=-.833?'Day':'Night';
+}
+let w=480,h=300,distance=0,until=0,motion=null,day=0,dusk=0,mode='home',mixView=1,at=0,nextTime=0,burst=null,arrivalAt=null,arrivalBell=null,departureAt=null,platformReadyAt=null,idleWash=.05;
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
 const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')';
 const rnd=(i)=>{let n=Math.imul(i|0,0x85ebca6b)^0x9e3779b9;n=Math.imul(n^(n>>>16),0xc2b2ae35);return ((n^(n>>>13))>>>0)/4294967296};
@@ -18,26 +28,43 @@ function size(){
 }
 const box=(x,y,a,b,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),Math.ceil(a),Math.ceil(b))};
 function poly(points,f){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fillStyle=f;c.fill()}
-function coach(x,y,rolling){
+function coach(ts,x,y,rolling){
+ const dark=phase==='Night'?1:phase==='Sunset'?.56:.10;
+ const settle=arrivalAt===null||mq.matches?-1:(ts-arrivalAt-INTRO_DELAY-INTRO_ROLL)/1000;
  c.save();c.translate(Math.round(x),Math.round(y));
+ const shadow=c.createRadialGradient(0,1,4,0,1,75);
+ shadow.addColorStop(0,'#1b132baa');shadow.addColorStop(1,'#1b132b00');
+ poly([[-76,1],[-66,-3],[67,-3],[77,1],[65,4],[-65,4]],shadow);
+ // Clip the soft beam to a tapered shape that follows the actual lamp.
+ const flash=settle>.27&&settle<.89?Math.sin((settle-.27)/.62*Math.PI):0;
+ const beam=c.createRadialGradient(65,-14,0,65,-14,33);
+ const beamAlpha=.11*dark+.15*flash+.05*(rolling?dark:0);
+ beam.addColorStop(0,'rgba(255,228,157,'+beamAlpha+')');
+ beam.addColorStop(.3,'rgba(246,179,97,'+(beamAlpha*.55)+')');beam.addColorStop(1,'rgba(246,179,97,0)');
+ poly([[63,-17],[70,-16],[101,-3],[98,7],[74,1],[64,-10]],beam);
  // The trolley sprite never tilts: both bogies stay level on the rail.
  box(-66,-6,131,6,'#231427');box(-47,-1,18,3,'#231427');box(29,-1,18,3,'#231427');box(-45,0,13,4,'#40243c');box(31,0,13,4,'#40243c');
  poly([[-68,-7],[-68,-28],[-62,-36],[-51,-42],[53,-42],[61,-37],[68,-29],[68,-7]],'#35172c');
  poly([[-65,-9],[-65,-27],[-59,-34],[-48,-39],[51,-39],[58,-35],[65,-28],[65,-9]],'#bd273b');
- box(-62,-34,125,2,'#e87462');box(-60,-31,120,15,'#d94951');
+ poly([[-62,-29],[-56,-36],[51,-36],[59,-31],[62,-18],[-62,-18]],color([217,77,81],[163,57,66],dark));
  box(-61,-14,122,5,'#8d2237');box(-65,-17,131,2,'#f39770');
  box(-60,-9,121,2,'#5e2840');box(-50,-41,101,2,'#ec8b68');
  box(-13,-38,26,26,'#971e39');box(-11,-35,22,21,'#e25a55');box(-1,-35,2,23,'#88213c');
- for(const u of [-55,-41,-27,-9,2,16,30,44]){
-  box(u,-31,11,11,'#452942');box(u+1,-30,9,9,day>.45?'#596c81':'#fbcb83');
-  box(u+1,-29,8,1,day>.45?'#a5babd':'#ffe2ac');
-  if(u%2)box(u+3,-25,2,3,day>.45?'#354458':'#b57e70');
- }
- box(-64,-29,4,12,'#734857');box(60,-29,4,11,'#b37a79');box(63,-14,3,3,day>.6?'#ffd9a0':'#fff1bd');
+ const windows=[-55,-41,-27,-9,2,16,30,44];
+ windows.forEach((u,i)=>{
+  const age=(settle-.055-i*.06)/.34;
+  const wake=age>0&&age<1?Math.sin(age*Math.PI)*.42:0;
+  const light=clamp(dark*.82+wake);
+  poly([[u,-23],[u,-29],[u+2,-31],[u+8,-31],[u+10,-29],[u+10,-23],[u+8,-21],[u+2,-21]],'#452942');
+  poly([[u+1,-24],[u+1,-29],[u+3,-30],[u+7,-30],[u+9,-28],[u+9,-23],[u+2,-22]],color([73,99,118],[251,205,125],light));
+  box(u+3,-29,4,1,color([141,168,174],[255,237,174],light));
+  if(i%2===0)box(u+3,-25,2,2,color([48,60,83],[180,115,69],light));
+ });
+ box(-64,-29,4,12,'#734857');box(60,-29,4,11,'#b37a79');poly([[62,-14],[64,-17],[66,-16],[66,-13],[64,-12]],color([242,187,110],[255,242,178],clamp(dark+flash)));
  box(-67,-13,3,3,'#f17d81');box(-57,-7,8,2,'#d49689');box(51,-7,8,2,'#d49689');
  box(-34,-39,14,2,'#ffd39c');box(26,-39,14,2,'#f2b482');
  poly([[-9,-42],[0,-53],[6,-53],[0,-43]],'#533447');box(-2,-55,15,2,'#8c697b');
- if(rolling){for(let i=0;i<10;i++){const d=((performance.now()/(18+i)+i*5)%27);box(-66-d,3+rnd(i+97)*7,2,1,i%3?'#c3937d83':'#ffc97abd')}}
+ if(rolling&&!mq.matches){for(let i=0;i<5;i++){const d=(ts/(17+i*2)+i*6)%25;box((i%2?-48:40)-d,-1+Math.floor(rnd(i+97)*3),1,1,'rgba(255,192,116,'+(.33*(1-d/25))+')')}}
  c.restore()
 }
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -45,26 +72,12 @@ const themeMeta=document.querySelector('meta[name="theme-color"]');
 let edgeColor='',groundEdgeColor='';
 function skyRGB(p){
  const horizon=smooth(p/.58);
- const night=[25+55*p,20+18*p,54+16*p], sunlight=[78+104*p,142+68*p,198+38*p];
- const sunset=[108+147*horizon,57+102*horizon,105+9*horizon];
- return night.map((n,i)=>lerp(lerp(n,sunlight[i],day),sunset[i],dusk));
+ if(phase==='Day')return [78+104*p,142+68*p,198+38*p];
+ if(phase==='Sunset')return [105+150*horizon,58+100*horizon,122+23*horizon];
+ return [12+28*horizon,21+40*horizon,49+54*horizon];
 }
 function sky(t){
  for(let y=0;y<h;y+=3){const rgb=skyRGB(clamp(y/h));box(0,y,w,3,color(rgb,rgb,0))}
-}
-function nightWeight(){return (1-day)*Math.pow(1-dusk,1.45)}
-function paintNight(){
- const night=nightWeight();
- if(night<.01)return;
- // The stitched image supplies the architecture, not the time of day. Re-light
- // it only at night; the lamps, star pixels and trolley are drawn afterward.
- const tint=c.createLinearGradient(0,0,0,h);
- tint.addColorStop(0,'rgba(4,16,43,'+(.76*night)+')');
- tint.addColorStop(.24,'rgba(6,20,49,'+(.67*night)+')');
- tint.addColorStop(.48,'rgba(10,24,53,'+(.55*night)+')');
- tint.addColorStop(.72,'rgba(13,22,46,'+(.43*night)+')');
- tint.addColorStop(1,'rgba(10,17,36,'+(.46*night)+')');
- box(0,0,w,h,tint);
 }
 function syncSkyEdge(){
  if(!compactScene()){
@@ -72,7 +85,7 @@ function syncSkyEdge(){
   return;
  }
  // Match the canvas sky after its scene wash and display filter.
- const n=nightWeight(),rgb=skyRGB(0).map((v,i)=>lerp(lerp(v,[21,15,34][i],idleWash),[4,16,43][i],.76*n));
+ const rgb=skyRGB(0).map((v,i)=>lerp(v,[21,15,34][i],idleWash));
  const luma=.213*rgb[0]+.715*rgb[1]+.072*rgb[2];
  const saturation=mode==='utility'?.70:.93,brightness=mode==='utility'?.84:.97;
  const value='#'+rgb.map(n=>Math.round(clamp(lerp(luma,n,saturation)*brightness,0,255)).toString(16).padStart(2,'0')).join('');
@@ -81,7 +94,7 @@ function syncSkyEdge(){
   document.documentElement.style.setProperty('--sky-edge',value);
   themeMeta?.setAttribute('content',value);
  }
- const ground=platformRGB(1).map((v,i)=>Math.round(lerp(lerp(v,[20,14,30][i],.24),[10,17,36][i],.46*n)));
+ const ground=platformRGB(1).map((v,i)=>Math.round(lerp(v,[20,14,30][i],.24)));
  const low='#'+ground.map(n=>n.toString(16).padStart(2,'0')).join('');
  if(low!==groundEdgeColor){
   groundEdgeColor=low;
@@ -179,7 +192,6 @@ function ambient(ts,scene,rail,anchor){
    const light=(1-day)*(.12+.40*lampPulse(i,.09));
    glow(x,y,13+i%4,light);
   }
-  glow(anchor+64,rail-15,16,(1-day)*(.36+.07*Math.sin(t*1.3)));
  }
  if(scene&&mode==='home'){
   // Snap the halo to the actual front-arcade and passage lanterns in the art.
@@ -202,26 +214,6 @@ function ambient(ts,scene,rail,anchor){
   if(i%7===0&&day<.55)glow(x,y,4,b*.29)
  }
 }
-function coachArrival(ts,x,y){
- if(arrivalAt===null||mode!=='home'||mq.matches)return;
- const t=(ts-arrivalAt-INTRO_DELAY-INTRO_ROLL)/1000;
- if(t>1.04){arrivalAt=null;return}
- if(t<0)return;
- const windows=[-55,-41,-27,-9,2,16,30,44];
- for(let i=0;i<windows.length;i++){
-  const age=(t-.085-i*.061)/.34;
-  const a=age>0&&age<1?Math.sin(age*Math.PI)*.67:0;
-  if(!a)continue;
-  c.globalAlpha=a;box(x+windows[i]+1,y-30,9,9,'#fff4c7');
-  c.globalAlpha=a*.17;box(x+windows[i]-2,y-32,15,13,'#ffd690');
- }
- const lamp=clamp((t-.42)/.57);
- if(lamp>0&&lamp<1){
-  c.globalAlpha=Math.sin(lamp*Math.PI)*.48;
-  box(x+63,y-15,4,4,'#fff9d8');box(x+60,y-13,11,1,'#fff0ac');
- }
- c.globalAlpha=1;
-}
 const people=[
  ['#a65c68','#3d3046','#f0bb97','#553448','#b98b55'],
  ['#789d9f','#3a4459','#d69d77','#432e3b','#a8706c'],
@@ -232,21 +224,39 @@ const people=[
 ];
 function rider(x,y,tone,gait,facing,alpha){
  if(alpha<=0)return;
- const [coat,pants,face,hair,pack]=people[tone];
+ const [baseCoat,pants,face,hair,pack]=people[tone];
+ const beach=['#e26979','#51b6a9','#f0b760','#ca79a2','#659bd4','#73c4a4'];
+ const tee=['#ffe7ce','#c74354','#9db9ce','#eed875','#e17895','#75a889'];
+ const coat=phase==='Day'?beach[tone]:phase==='Sunset'?tee[tone]:baseCoat;
+ const lower=phase==='Day'?(tone%2===0?coat:pants):pants;
+ const legY=phase==='Night'?y-6:y-3;
  const swing=Math.sin(gait),step=Math.round(swing*2),bob=Math.round(Math.abs(swing));
  const liftA=swing>.38?1:0,liftB=swing<-.38?1:0;
  const bagX=x+(facing>0?-6:3),bagY=y-13-bob;
  c.save();c.globalAlpha=alpha;
  box(x-5,y,11,1,'#29203179');
- box(x-2+step,y-6,2,6-liftA,pants);box(x+1-step,y-6,2,6-liftB,pants);
+ box(x-2+step,y-6,2,6-liftA,lower);box(x+1-step,y-6,2,6-liftB,lower);
+ if(phase!=='Night'){
+  box(x-2+step,legY,2,3-liftA,face);box(x+1-step,legY,2,3-liftB,face);
+ }
+ if(phase==='Day'&&tone%2!==0)box(x-2,y-12-bob,5,5,face);
  box(x-3+step,y-1-liftA,3,1,'#382b3d');box(x+1-step,y-1-liftB,3,1,'#382b3d');
  // A two-tone pack with a flap, pocket and strap, always behind the direction of travel.
  box(bagX+1,bagY,3,9,'#332936');box(bagX,bagY+1,5,7,'#332936');
  box(bagX+1,bagY+1,3,6,pack);box(bagX+1,bagY+2,3,1,'#ffe3b06e');
  box(bagX+(facing>0?1:2),bagY+5,2,2,'#201c386b');
- box(x-2,y-13-bob,6,7,coat);box(x+(facing>0?-1:2),y-12-bob,1,5,'#3e3544');
- box(x+2*facing,y-10-bob+Math.sign(step),2,4,coat);
- box(x-1,y-16-bob,4,4,face);box(x-2,y-17-bob,5,2,hair);box(x+2*facing,y-16-bob,1,3,hair);
+ if(phase==='Day'&&tone%2!==0){box(x-1,y-8-bob,5,2,coat);box(x-1,y-12-bob,1,4,coat)}
+ else box(x-2,y-13-bob,6,7,coat);
+ if(phase==='Night')box(x+(facing>0?-1:2),y-12-bob,1,5,'#3e3544');
+ box(x+2*facing,y-10-bob+Math.sign(step),2,4,phase==='Day'?face:coat);
+ if(phase==='Sunset')box(x+2*facing,y-8-bob+Math.sign(step),2,2,face);
+ if(phase==='Night'){
+  poly([[x-3,y-13-bob],[x-3,y-17-bob],[x-1,y-19-bob],[x+2,y-19-bob],[x+4,y-16-bob],[x+4,y-13-bob]],coat);
+  box(x-1+facing,y-16-bob,3,4,face);box(x,y-12-bob,1,3,'#ead9cd');
+ }else{
+  box(x-1,y-16-bob,4,4,face);box(x-2,y-17-bob,5,2,hair);
+  if(phase==='Day')box(x-1+facing,y-15-bob,4,1,'#211a32');
+ }
  c.restore();
 }
 let walkTargets=[],heldWalker=null,walkerAnchor=0,walkerRail=0;
@@ -354,6 +364,7 @@ function openingCoach(ts,anchor){
   const bell=arrivalBell;arrivalBell=null;
   if(document.visibilityState!=='hidden'&&elapsed<INTRO_DELAY+INTRO_ROLL*(INTRO_RING_AT+.22))bell();
  }
+ if(elapsed>INTRO_DELAY+INTRO_ROLL+1070){arrivalAt=null;arrivalBell=null}
  if(elapsed<INTRO_DELAY)return {x:-78,phase:'waiting',rolling:false};
  const u=clamp((elapsed-INTRO_DELAY)/INTRO_ROLL);
  // Ease in, cover ground visibly, and brake into the same continuous-world anchor.
@@ -380,13 +391,11 @@ function platform(ts,anchor,rail){
 }
 function frame(ts){
  if(ts>nextTime){
-  const now=new Date(),sun=Mesa.sunAngle(now),falling=Mesa.sunAngle(new Date(+now+360000))<sun;
-  goal=clamp((sun+5)/11);
-  // A distinct warm phase from late golden hour through civil twilight. Dawn is unchanged.
-  duskGoal=falling?smooth((8-sun)/6)*smooth((sun+9)/6):0;
-  if(!nextTime){day=goal;dusk=duskGoal}
-  nextTime=ts+25000;
-  canvas.dataset.daylight=duskGoal>.12?'Sunset':sun>=-.833?'Day':'Night';
+  phase=sceneTime(new Date());
+  day=phase==='Day'?1:phase==='Sunset'?.66:0;
+  dusk=phase==='Sunset'?1:0;
+  nextTime=ts+15000;
+  canvas.dataset.daylight=phase;
  }
  if(motion){const t=clamp((ts-motion.start)/motion.ms);distance=lerp(motion.from,motion.to,t*t*(3-2*t));if(t>=1){distance=motion.to;motion=null}}
  let departing=departureAt!==null?(ts-departureAt)/700:1;
@@ -394,15 +403,13 @@ function frame(ts){
  const rolling=!!motion,starting=departing<1;
  if(burst&&ts-burst.at>880)burst=null;
  const beat=burst?clamp((ts-burst.at)/820):1;
- const shade=mode==='home'?.04:mode==='ride'?.13:.32;idleWash=mq.matches?shade:lerp(idleWash,shade,.10);
+ const shade=mode==='home'?0:mode==='ride'?.13:.32;idleWash=mq.matches?shade:lerp(idleWash,shade,.10);
  const jolt=burst&&!mq.matches?Math.sin((ts-burst.at)/37)*Math.pow(1-beat,3)*(burst.points?3:1.4):0;
- day=mq.matches?goal:lerp(day,goal,.09);
- dusk=mq.matches?duskGoal:lerp(dusk,duskGoal,.075);
  mixView=mq.matches?(mode==='home'?1:0):lerp(mixView,mode==='home'?1:0,.11);
  if(ts-at<(rolling||burst||arrivalAt!==null||starting||mode==='home'&&!mq.matches?20:60))return;at=ts;
  sky(ts);syncSkyEdge();
  const mobile=compactScene(),rail=h*lerp(.78,.67,mixView),anchor=w*.50;
- const current=dayArt.naturalWidth&&day>.995?dayArt:nightArt.naturalWidth?nightArt:dayArt;
+ const current=currentPlate();
  // Phone geometry is unchanged. On a laptop project the whole artwork from the
  // viewport's top edge, pinning its ground line to the trolley track.
  const sourceH=current.naturalHeight||450;
@@ -435,16 +442,6 @@ function frame(ts){
    c.globalAlpha=1
   }
   layer(current,1);
-  if(current!==dayArt)layer(dayArt,day*(1-dusk)**2);
-  if(dusk>.01){
-   const washTop=mobile?0:top;
-   const warm=c.createLinearGradient(0,washTop,0,rail);
-   warm.addColorStop(0,'rgba(163,52,112,'+(dusk*.33)+')');
-   warm.addColorStop(.35,'rgba(244,124,116,'+(dusk*.26)+')');
-   warm.addColorStop(.75,'rgba(255,165,94,'+(dusk*.22)+')');
-   warm.addColorStop(1,'rgba(176,71,100,'+(dusk*.12)+')');
-   box(0,washTop,w,mobile?h:destH,warm);
-  }
   scenery={srcX,view,top,ht:destH};
  }
  const earth=color([65,41,58],[126,102,94],day),surface=color([95,62,77],[172,137,116],day);
@@ -455,7 +452,6 @@ function frame(ts){
  box(0,rail+2,w,2,day>.5?'#ecb78c':'#dcb3a0');box(0,rail+8,w,2,day>.5?'#644a62':'#6b4a64');
  for(let j=0;j<90;j++){const x=((rnd(j+29)*w*1.3-dx*.94)%(w*1.3)+w*1.3)%(w*1.3);const y=rail+19+rnd(j+12)*(h-rail-18);if(x<w)box(x,y,2+rnd(j+6)*9,1+rnd(j+150),j%5?'#e5a99322':'#31152e44')}
  box(0,0,w,h,'rgba(21,15,34,'+idleWash+')');
- paintNight();
  // Lights and weather are drawn after the scenery wash, not dimmed with the buildings.
  ambient(ts,scenery,rail,anchor);
  const entering=openingCoach(ts,anchor);
@@ -472,9 +468,8 @@ function frame(ts){
   c.restore();
  }
  if(mode!=='utility'){c.globalAlpha=mode==='home'?(platformPeople.length?1:.96):.89}
- coach(entering.x+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting||entering.rolling);
+ coach(ts,entering.x+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting||entering.rolling);
  c.globalAlpha=1;
- coachArrival(ts,anchor,rail-2);
  for(const riderPose of liftedPeople)rider(...riderPose);
  canvas.dataset.draggingWalker=heldWalker?'yes':'no';
  canvas.dataset.platformWalkers=String(platformPeople.filter(([x])=>x>0&&x<w&&Math.abs(x-anchor)>67).length);
@@ -498,7 +493,8 @@ function frame(ts){
  }
  const tally=document.getElementById('live-score');
  if(tally){const score=Math.round(distance/5)+' pts';if(tally.textContent!==score)tally.textContent=score}
- canvas.dataset.dayArt=dayArt.naturalWidth&&day>.95?'ready':'off';
+ canvas.dataset.dayArt=phase==='Day'&&current.naturalWidth?'ready':'off';
+ canvas.dataset.scenePlate=current.naturalWidth?phase:'loading';
  canvas.dataset.distance=String(Math.round(distance));canvas.dataset.moving=String(rolling);
  const label=document.getElementById('live-height');if(label)label.textContent=Mesa.distanceLabel(Math.round(distance));
  const marker=document.getElementById('altitude-marker');if(marker)marker.style.left=(4+92*clamp(distance/3500))+'%';
@@ -506,7 +502,7 @@ function frame(ts){
  if(!rolling){const next=document.querySelector('[data-go="advance"][data-waiting]');if(next){next.disabled=false;next.removeAttribute('data-waiting');next.textContent=next.dataset.label;if(!document.activeElement||document.activeElement===document.body)next.focus({preventScroll:true});}}
 }
 function loop(t){frame(t);requestAnimationFrame(loop)}
-size();addEventListener('resize',size,{passive:true});globalThis.visualViewport?.addEventListener('resize',size,{passive:true});requestAnimationFrame(loop);
+size();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nextTime=0});addEventListener('resize',size,{passive:true});globalThis.visualViewport?.addEventListener('resize',size,{passive:true});requestAnimationFrame(loop);
 function to(target){target=clamp(target,0,3500);if(motion&&motion.to===target)return Math.max(0,Math.ceil(until-performance.now()));
  const delta=Math.abs(target-distance);if(delta<.2||mq.matches){distance=target;motion=null;until=0;return 0}
  const ms=clamp(550+delta*1.35,690,1530),now=performance.now();until=now+ms;motion={from:distance,to:target,start:now,ms};return ms}
