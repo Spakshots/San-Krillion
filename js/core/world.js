@@ -43,7 +43,38 @@ function size(){
 }
 const box=(x,y,a,b,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),Math.ceil(a),Math.ceil(b))};
 function poly(points,f){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fillStyle=f;c.fill()}
-function coach(x,y,rolling){
+const cabinWindows=[-55,-41,-27,16,30,44];
+const onboard=new Set([0,2,5]);
+const boarding=new Map(),naturalRideEvents=new Map(),seatedUntil=new Map();
+let doorsSince=0,doorsUntil=0,cabinExit=null;
+function addPassenger(){
+ const all=Array.from({length:cabinWindows.length*2},(_,i)=>i);
+ const vacant=all.filter(i=>!onboard.has(i));
+ const unused=vacant.filter(i=>i<cabinWindows.length&&!onboard.has(i+cabinWindows.length));
+ const pool=unused.length?unused:vacant;
+ if(pool.length)onboard.add(pool[Math.floor(Math.random()*pool.length)]);
+}
+function leavePassenger(){
+ if(!onboard.size)return false;
+ const slots=[...onboard];onboard.delete(slots[Math.floor(Math.random()*slots.length)]);return true;
+}
+function drawPassengers(x,y){
+ for(const id of onboard){
+  const offset=cabinWindows[id%cabinWindows.length];
+  const u=x+offset+(id<cabinWindows.length?3:7);
+  box(u,y-26,2,3,'#a42c4c');box(u,y-26,1,1,'#ff8992');
+ }
+}
+function holdDoors(ts,until){
+ if(ts>doorsUntil+180||doorsUntil===0)doorsSince=ts-15;
+ doorsUntil=Math.max(doorsUntil,until);
+}
+function doorsOpen(ts){
+ if(mode!=='home'||!doorsUntil||ts>doorsUntil+180)return 0;
+ if(mq.matches)return ts<=doorsUntil?1:0;
+ return smooth((ts-doorsSince)/148)*(1-smooth((ts-doorsUntil)/180));
+}
+function coach(x,y,rolling,open=0){
  c.save();c.translate(Math.round(x),Math.round(y));
  // The trolley sprite never tilts: both bogies stay level on the rail.
  box(-66,-6,131,6,'#231427');box(-47,-1,18,3,'#231427');box(29,-1,18,3,'#231427');box(-45,0,13,4,'#40243c');box(31,0,13,4,'#40243c');
@@ -52,8 +83,14 @@ function coach(x,y,rolling){
  box(-62,-34,125,2,'#e87462');box(-60,-31,120,15,'#d94951');
  box(-61,-14,122,5,'#8d2237');box(-65,-17,131,2,'#f39770');
  box(-60,-9,121,2,'#5e2840');box(-50,-41,101,2,'#ec8b68');
- box(-13,-38,26,26,'#971e39');box(-11,-35,22,21,'#e25a55');box(-1,-35,2,23,'#88213c');
- for(const u of [-55,-41,-27,-9,2,16,30,44]){
+ box(-13,-38,26,26,'#971e39');
+ const doorShift=Math.round(open*10),doorsWidth=22-doorShift*2;
+ box(-11,-35,22,25,'#302133');
+ if(doorShift)box(-doorShift,-29,doorShift*2,17,'#9b614d');
+ box(-11,-35,Math.ceil(doorsWidth/2),21,'#e25a55');box(11-Math.floor(doorsWidth/2),-35,Math.floor(doorsWidth/2),21,'#e25a55');
+ if(!doorShift)box(-1,-35,2,23,'#88213c');
+ else box(-doorShift,-12,2*doorShift,2,'#d09a72');
+ for(const u of doorShift>1?cabinWindows:[-55,-41,-27,-9,2,16,30,44]){
   box(u,-31,11,11,'#452942');box(u+1,-30,9,9,day>.45?'#596c81':'#fbcb83');
   box(u+1,-29,8,1,day>.45?'#a5babd':'#ffe2ac');
   if(u%2)box(u+3,-25,2,3,day>.45?'#354458':'#b57e70');
@@ -282,6 +319,7 @@ let walkTargets=[],heldWalker=null,walkerAnchor=0,walkerRail=0;
 const droppedWalkers=new Map();
 function resetWalkerDrag(){
  walkTargets=[];heldWalker=null;droppedWalkers.clear();
+ boarding.clear();naturalRideEvents.clear();seatedUntil.clear();doorsSince=doorsUntil=0;cabinExit=null;
  document.body.classList.remove('platform-grab','platform-grabbing');
 }
 function walkerPoint(e){
@@ -356,6 +394,44 @@ for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{
  dropWalker(t.identifier,'touch');stopWalkerTouch(e);
 },{capture:true,passive:false});
 const platformGravity=790;
+const coachRoofOffset=45; // Walker ground y minus the trolley roof y.
+function descendingCrossing(d,y){
+ if(d.y>=y)return null;
+ return (Math.sqrt(d.vy*d.vy+2*platformGravity*(y-d.y))-d.vy)/platformGravity;
+}
+function boardWalker(look,x,y,at,source){
+ if(boarding.has(look))return;
+ const span=mq.matches?200:source==='roof'?730:900;
+ boarding.set(look,{x,y,at,source,span});
+ holdDoors(at+50,at+span+100);
+}
+function boardingPoses(ts,anchor,rail){
+ const poses=[];
+ for(const [look,p] of boarding){
+  const t=clamp((ts-p.at)/p.span);
+  if(t>=1){
+   addPassenger();seatedUntil.set(look,ts+2800);boarding.delete(look);continue;
+  }
+  if(mq.matches)continue;
+  const approach=clamp(t/.79),drawIn=smooth((t-.64)/.36);
+  const x=lerp(p.x,anchor,p.source==='roof'?approach*approach:smooth(approach));
+  const ground=rail+1;
+  const y=p.source==='roof'
+   ?lerp(p.y,ground-12,approach**1.55)
+   :lerp(ground,ground-12,smooth((approach-.75)/.25));
+  poses.push({x,y,look,direction:x>anchor?-1:1,alpha:1-drawIn,scale:1-.28*drawIn,gait:p.source==='walk'?t*18:0});
+ }
+ if(cabinExit&&ts>=cabinExit.at){
+  const t=(ts-cabinExit.at)/510;
+  if(t>=1)cabinExit=null;
+  else if(!mq.matches)poses.push({x:anchor+cabinExit.side*12*smooth(t),y:rail-11+12*t,look:cabinExit.look,direction:cabinExit.side,alpha:Math.sin(t*Math.PI)*.8,scale:.78+.19*t,gait:t*12});
+ }
+ return poses;
+}
+function drawBoarder(p){
+ c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.scale,p.scale);
+ rider(0,0,p.look,p.gait,p.direction,p.alpha);c.restore();
+}
 function thrownX(d,time,min,max){
  let x=clamp(d.x,min,max),vx=d.vx;
  while(time>0&&Math.abs(vx)>.1){
@@ -367,13 +443,23 @@ function thrownX(d,time,min,max){
 }
 function arrangedWalkers(people,ts,anchor,rail){
  walkerAnchor=anchor;walkerRail=Math.round(rail+1);
- const ground=people.filter(p=>p[2]!==heldWalker?.look&&!droppedWalkers.has(p[2]));
+ const ground=people.filter(p=>p[2]!==heldWalker?.look&&!droppedWalkers.has(p[2])&&!boarding.has(p[2])&&!(seatedUntil.get(p[2])>ts));
  const air=[];
  if(mode!=='home'||motion||distance>.2||mixView<.995||platformReadyAt===null){walkTargets=[];return {ground,air}}
  for(const [look,d] of droppedWalkers){
   const min=8,max=w-8,y0=Math.min(d.y,walkerRail),height=walkerRail-y0;
   const flight=mq.matches?0:(Math.sqrt(d.vy*d.vy+2*platformGravity*height)-d.vy)/platformGravity;
-  const age=Math.max(0,(ts-d.at)/1000);
+  const age=Math.max(0,(ts-d.at)/1000),roof=walkerRail-coachRoofOffset;
+  // Board only on a real descending crossing of the parked roof. Hovering,
+  // crossing the side of the car, or landing next to it never counts.
+  const crossing=descendingCrossing(d,roof);
+  if(crossing!==null&&age>=crossing){
+   const hit=thrownX(d,crossing,min,max);
+   if(Math.abs(hit.x-anchor)<=60){
+    boardWalker(look,hit.x,roof,d.at+crossing*1000,'roof');
+    droppedWalkers.delete(look);continue;
+   }
+  }
   if(age<flight){
    const pos=thrownX(d,age,min,max);
    const y=y0+d.vy*age+platformGravity*age*age/2;
@@ -424,8 +510,22 @@ function platform(ts,anchor,rail){
  return platformWalks.flatMap(([side,direction,lane,speed,delay],look)=>{
   if(time<delay||(w<260&&lane===2))return [];
   const widthTime=length/speed,loop=widthTime+2.8,elapsed=inRange(time-delay,loop);
+  if(seatedUntil.has(look)){
+   if(seatedUntil.get(look)<=ts&&elapsed>=widthTime)seatedUntil.delete(look);
+   return [];
+  }
   if(elapsed>=widthTime)return [];
   const d=inside+speed*(direction>0?elapsed:widthTime-elapsed),x=anchor+side*d;
+  const cycle=Math.floor((time-delay)/loop),seen=naturalRideEvents.get(look)===cycle;
+  if(look!==heldWalker?.look&&!droppedWalkers.has(look)&&!boarding.has(look)&&!(seatedUntil.get(look)>ts)){
+   if(!seen&&direction<0&&d<=72&&d>65){
+    naturalRideEvents.set(look,cycle);boardWalker(look,x,ground,ts,'walk');return [];
+   }
+   if(!seen&&direction>0&&elapsed<.23&&!cabinExit&&leavePassenger()){
+    naturalRideEvents.set(look,cycle);cabinExit={look,side,at:ts};holdDoors(ts,ts+560);
+   }
+  }
+  if(direction<0&&naturalRideEvents.get(look)===cycle)return [];
   // Never pop the sprite in or out in view: endpoints are behind the car or offscreen.
   return [[x,ground,look,elapsed*6.9,side*direction,.96]]
  }).sort((a,b)=>a[1]-b[1]);
@@ -497,10 +597,17 @@ function frame(ts){
   c.restore();
  }
  if(mode!=='utility'){c.globalAlpha=mode==='home'?(platformPeople.length?1:.96):.89}
- coach(entering.x+jolt,rail-2-Math.max(0,jolt*.8),rolling||starting||entering.rolling);
+ const coachX=entering.x+jolt,coachY=rail-2-Math.max(0,jolt*.8);
+ const passengers=boardingPoses(ts,anchor,rail);
+ const open=entering.phase==='parked'?doorsOpen(ts):0;
+ coach(coachX,coachY,rolling||starting||entering.rolling,open);
  c.globalAlpha=1;
  coachArrival(ts,anchor,rail-2);
+ drawPassengers(coachX,coachY);
+ for(const p of passengers)drawBoarder(p);
  for(const riderPose of liftedPeople)rider(...riderPose);
+ canvas.dataset.onboard=String(onboard.size);
+ canvas.dataset.coachDoors=open>.12?'open':'closed';
  canvas.dataset.draggingWalker=heldWalker?'yes':'no';
  canvas.dataset.platformWalkers=String(platformPeople.filter(([x])=>x>0&&x<w&&Math.abs(x-anchor)>67).length);
  if(burst&&!mq.matches){
