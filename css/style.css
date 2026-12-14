@@ -618,7 +618,7 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
 }
 
 /* Keep the missing-answer disclosure immediately under the per-stop score. */
-.missing-answer{text-align:center;margin:0 auto 7px;max-width:26rem}
+.missing-answer{text-align:center;margin:3px auto 15px;max-width:26rem}
 .missing-answer-toggle{display:inline-block;background:none;border:0;padding:7px 12px;color:#ecd9df;text-decoration:underline;text-underline-offset:3px;font:600 13px/1.2 var(--readout)}
 .missing-answer-toggle[hidden],.missing-answer-form[hidden]{display:none}
 .missing-answer-toggle:focus-visible{outline:2px solid #fff;border-radius:4px}
