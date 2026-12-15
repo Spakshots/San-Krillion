@@ -70,6 +70,7 @@ const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
 const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')';
 const rnd=(i)=>{let n=Math.imul(i|0,0x85ebca6b)^0x9e3779b9;n=Math.imul(n^(n>>>16),0xc2b2ae35);return ((n^(n>>>13))>>>0)/4294967296};
 const phone=matchMedia('(pointer:coarse) and (max-width: 950px)');
+const previewSunset=window.parent!==window&&new URLSearchParams(location.search).get('scene')==='sunset';
 function compactScene(){return phone.matches||(window.parent!==window&&innerWidth<=560&&innerHeight>innerWidth)}
 function size(){
  const px=innerWidth<690?1.50:2.16;
@@ -635,7 +636,7 @@ function tracksideMarkers(anchor,rail){
 
 function frame(ts){
  if(ts>nextTime){
-  phase=sceneTime(new Date());
+  phase=previewSunset?'Sunset':sceneTime(new Date());
   day=phase==='Day'?1:phase==='Sunset'?.66:0;
   dusk=phase==='Sunset'?1:0;
   nextTime=ts+15000;
@@ -666,9 +667,10 @@ function frame(ts){
  // viewport instead of dropping its top edge into a mismatched sky stripe.
  const sunsetFit=Math.max(mobileH,rail/.872);
  const sunsetSkyBuffer=phonePortrait&&mode==='home'&&phase==='Sunset';
- const destH=mobile?(phase==='Sunset'?sunsetFit*(sunsetSkyBuffer?.86:1):mobileH):Math.max(rail/.872,w*sourceH/1080);
+ const destH=mobile?(phase==='Sunset'?sunsetFit*(sunsetSkyBuffer?.76:1):mobileH):Math.max(rail/.872,w*sourceH/1080);
  const top=rail-.872*destH;let scenery=null;
  canvas.dataset.artTop=current.naturalWidth?String(Math.max(0,Math.round(top))):'loading';
+ canvas.dataset.sceneFit=sunsetSkyBuffer?'short-hall-v3':'standard';
  if(mobile)paintPlatform(rail);
  if(current.naturalWidth){
   const aw=current.naturalWidth,ah=current.naturalHeight;
