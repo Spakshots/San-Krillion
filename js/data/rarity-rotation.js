@@ -42,6 +42,7 @@ function rarityHash(value){
 const SAN_FACULTY_PRACTICE_EDITION=9,SAN_CATEGORY_PRACTICE_EDITION=10;
 function facultyReleaseEnabled(){return isSanBeta()||globalThis.SAN_ENABLE_FACULTY_RELEASE===true}
 function livePracticeRoute(index,beta=housingReleaseEnabled(),faculty=facultyReleaseEnabled()){
+ if(index===BETA_BALLPARKS_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_BALLPARKS.ids.slice()}:null;
  if(index===BETA_TOWN_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_AROUND_TOWN.ids.slice()}:null;
  if(index===BETA_USGS_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_GNIS_OUTDOORS.ids.slice()}:null;
  if(index===BETA_BUS_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_MTS_BUS.ids.slice()}:null;

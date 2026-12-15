@@ -20,7 +20,9 @@ const BETA_USGS_PACK=PRACTICE_PACKS.length;
 PRACTICE_PACKS.push(BETA_GNIS_OUTDOORS.ids.slice());
 const BETA_TOWN_PACK=PRACTICE_PACKS.length;
 PRACTICE_PACKS.push(BETA_AROUND_TOWN.ids.slice());
-const WEEK_BANK=Object.freeze([...BANK_V3,...SAN_WEEK_NEW,...SAN_SPRINT.bank,...FACULTY_BETA.bank,...BETA_AFTER_CLASS.bank,...SDSU_HOUSE_QUESTIONS,BETA_MTS_BUS.question,...BETA_GNIS_OUTDOORS.bank,...BETA_AROUND_TOWN.bank]);
+const BETA_BALLPARKS_PACK=PRACTICE_PACKS.length;
+PRACTICE_PACKS.push(BETA_BALLPARKS.ids.slice());
+const WEEK_BANK=Object.freeze([...BANK_V3,...SAN_WEEK_NEW,...SAN_SPRINT.bank,...FACULTY_BETA.bank,...BETA_AFTER_CLASS.bank,...SDSU_HOUSE_QUESTIONS,BETA_MTS_BUS.question,...BETA_GNIS_OUTDOORS.bank,...BETA_AROUND_TOWN.bank,...BETA_BALLPARKS.bank]);
 function shufflePracticeQuestions(ids,random=Math.random){
  const ordered=ids.slice();
  for(let i=ordered.length-1;i>0;i--){
