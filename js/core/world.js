@@ -664,7 +664,9 @@ function frame(ts){
  const mobileH=h*lerp(.77,.60,mixView);
  // The sunset plate has its own painted sky. Keep it behind the entire
  // viewport instead of dropping its top edge into a mismatched sky stripe.
- const destH=mobile?(phase==='Sunset'?Math.max(mobileH,rail/.872):mobileH):Math.max(rail/.872,w*sourceH/1080);
+ const sunsetFit=Math.max(mobileH,rail/.872);
+ const sunsetSkyBuffer=phonePortrait&&mode==='home'&&phase==='Sunset';
+ const destH=mobile?(phase==='Sunset'?sunsetFit*(sunsetSkyBuffer?.86:1):mobileH):Math.max(rail/.872,w*sourceH/1080);
  const top=rail-.872*destH;let scenery=null;
  canvas.dataset.artTop=current.naturalWidth?String(Math.max(0,Math.round(top))):'loading';
  if(mobile)paintPlatform(rail);
@@ -680,6 +682,18 @@ function frame(ts){
    c.globalAlpha=alpha;
    c.drawImage(img.source||img,srcX,0,view,ah,0,Math.round(top),w,Math.ceil(destH));
    c.globalAlpha=1
+  }
+  if(sunsetSkyBuffer&&top>0){
+   // Extend only the painted zenith into the extra space; the hall stays
+   // opaque and keeps its proportions. At the join use the exact art row.
+   const cap=Math.round(top);
+   if(cap>0){
+    c.drawImage(current.source||current,srcX,0,view,1,0,0,w,cap);
+    const edge=c.createLinearGradient(0,0,0,cap);
+    edge.addColorStop(0,color(skyRGB(0),skyRGB(0),0));
+    edge.addColorStop(1,'rgba(100,67,156,0)');
+    box(0,0,w,cap,edge);
+   }
   }
   layer(current,1);
   scenery={srcX,view,top,ht:destH};
