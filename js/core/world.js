@@ -70,7 +70,7 @@ const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),lerp=(a,b,t)=>a+(b-a)*t;
 const color=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')+')';
 const rnd=(i)=>{let n=Math.imul(i|0,0x85ebca6b)^0x9e3779b9;n=Math.imul(n^(n>>>16),0xc2b2ae35);return ((n^(n>>>13))>>>0)/4294967296};
 const phone=matchMedia('(pointer:coarse) and (max-width: 950px)');
-function compactScene(){return phone.matches}
+function compactScene(){return phone.matches||(window.parent!==window&&innerWidth<=560&&innerHeight>innerWidth)}
 function size(){
  const px=innerWidth<690?1.50:2.16;
  const width=Math.max(195,Math.round((compactScene()?canvas.clientWidth||innerWidth:innerWidth)/px));
@@ -654,7 +654,9 @@ function frame(ts){
  if(ts-at<(rolling||burst||arrivalAt!==null||starting||mode==='home'&&!mq.matches?20:60))return;at=ts;
  sky(ts);syncSkyEdge();
  if(phase==='Day')paintDayClouds(mq.matches?0:ts/1000);
- const mobile=compactScene(),rail=h*lerp(.78,.67,mixView),anchor=w*.50;
+ const mobile=compactScene(),anchor=w*.50;
+ const phonePortrait=mobile&&innerWidth<=560&&innerHeight>innerWidth;
+ const rail=h*(lerp(.78,.67,mixView)+(phonePortrait?.028*mixView:0));
  const current=currentPlate();
  // Phone geometry is unchanged. On a laptop project the whole artwork from the
  // viewport's top edge, pinning its ground line to the trolley track.

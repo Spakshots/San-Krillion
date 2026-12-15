@@ -668,3 +668,12 @@ body:not(.home-view):not(.ride-view) #mesa-world{filter:saturate(.70) brightness
  .ride-keyboard-tight .ride.answering .stage-layout .prompt-card{grid-area:1/1}
  .ride-keyboard-tight .ride.answering .stage-layout .answer-dock{grid-area:1/2}
 }
+
+/* Phones: lower the platform and boarding area without lowering the wordmark. */
+@media (max-width:560px) and (orientation:portrait){
+ .home-view .title-screen{
+  padding-top:clamp(59px,8.5svh,66px);
+  padding-bottom:clamp(11px,1.65svh,16px);
+  gap:clamp(130px,34svh,300px);
+ }
+}
