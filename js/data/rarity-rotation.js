@@ -39,7 +39,7 @@ function rarityHash(value){
  for(let i=0;i<value.length;i++)n=Math.imul(n^value.charCodeAt(i),16777619);
  return n>>>0
 }
-function livePracticeRoute(index,beta=isSanBeta()){
+function livePracticeRoute(index,beta=housingReleaseEnabled()){
  const date=SAN_SPRINT_PRACTICE_DATES[index-SAN_SPRINT_FIRST_PRACTICE];
  if(date){const ids=dailyQuestionIds(date,WEEK_BANK,true,SAN_SPRINT_DAY_EDITION);return {edition:beta&&SAN_BETA_HOUSING.route(ids)?SAN_BETA_PRACTICE_EDITION:SAN_SPRINT_EDITION,ids,date}}
  const original=practiceRouteConfig(index);

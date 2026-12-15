@@ -154,7 +154,8 @@ function skyRGB(p){
   const horizon=smooth(p/.68);
   return [18+91*horizon,142+63*horizon,224+25*horizon];
  }
- if(phase==='Sunset')return [105+150*horizon,58+100*horizon,122+23*horizon];
+ // Measured from clear sky along the upper edge of the sunset art.
+ if(phase==='Sunset')return [100+148*horizon,67+91*horizon,156+14*horizon];
  return [10+26*horizon,18+34*horizon,41+50*horizon];
 }
 function sky(t){
@@ -658,14 +659,18 @@ function frame(ts){
  // Phone geometry is unchanged. On a laptop project the whole artwork from the
  // viewport's top edge, pinning its ground line to the trolley track.
  const sourceH=current.naturalHeight||450;
- const destH=mobile?h*lerp(.77,.60,mixView):Math.max(rail/.872,w*sourceH/1080);
+ const mobileH=h*lerp(.77,.60,mixView);
+ // The sunset plate has its own painted sky. Keep it behind the entire
+ // viewport instead of dropping its top edge into a mismatched sky stripe.
+ const destH=mobile?(phase==='Sunset'?Math.max(mobileH,rail/.872):mobileH):Math.max(rail/.872,w*sourceH/1080);
  const top=rail-.872*destH;let scenery=null;
  canvas.dataset.artTop=current.naturalWidth?String(Math.max(0,Math.round(top))):'loading';
  if(mobile)paintPlatform(rail);
  if(current.naturalWidth){
   const aw=current.naturalWidth,ah=current.naturalHeight;
   const softView=lerp(800,920,mixView);
-  const view=mobile?Math.min(softView,w/Math.max(w/softView,h*.56/450)):w*ah/destH;
+  const mobileView=Math.min(softView,w/Math.max(w/softView,h*.56/450));
+  const view=mobile?mobileView*mobileH/destH:w*ah/destH;
   const pos=clamp(distance/3500);
   const srcX=Math.round(clamp(540-view*.5+pos*(aw-1080),0,aw-view));
   function layer(img,alpha){

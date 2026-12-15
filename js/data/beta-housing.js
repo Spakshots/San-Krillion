@@ -1,4 +1,4 @@
-/* SDSU published bed capacity, not live occupancy. Beta boards only. */
+/* SDSU published bed capacity, not live occupancy. Activated per release; new score editions keep prior results. */
 const SAN_BETA_DAILY_EDITION=5,SAN_BETA_PRACTICE_EDITION=8;
 const SAN_BETA_HOUSING=(()=>{
  const lottery='https://housing.sdsu.edu/_resources/documents/2026-building-breakdown-chart.pdf';
@@ -38,7 +38,8 @@ const SAN_BETA_HOUSING=(()=>{
  return {route,score};
 })();
 function isSanBeta(){return typeof location!=='undefined'&&location.origin==='https://spakshots.github.io'}
-function betaHousingDailyEdition(day,edition,beta=isSanBeta()){
+function housingReleaseEnabled(){return isSanBeta()||globalThis.SAN_ENABLE_HOUSING_RELEASE===true}
+function betaHousingDailyEdition(day,edition,beta=housingReleaseEnabled()){
  if(!beta||edition!==SAN_SPRINT_DAY_EDITION)return edition;
  return SAN_BETA_HOUSING.route(dailyQuestionIds(day,WEEK_BANK,true,edition))?SAN_BETA_DAILY_EDITION:edition;
 }
