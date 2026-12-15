@@ -123,8 +123,22 @@ function choosePractice(ranked=false){
  const current=Number.isInteger(db.practiceDepthNext)?db.practiceDepthNext:68;
  const currentRecord=i=>{const edition=livePracticeRoute(i,undefined,ranked?false:undefined)?.edition;return edition===SAN_CATEGORY_PRACTICE_EDITION?db.practiceBetaCategoryResults?.[i]:edition===SAN_FACULTY_PRACTICE_EDITION?db.practiceBetaFacultyResults?.[i]:edition===SAN_BETA_PRACTICE_EDITION?db.practiceBetaHousingResults?.[i]:edition===SAN_SPRINT_EDITION?db.practiceBalanceResults?.[i]:db.practiceRarityResults?.[i]};
  const dateLabel=i=>SAN_SPRINT_PRACTICE_DATES[i-SAN_SPRINT_FIRST_PRACTICE];
- info(ranked?'Choose a ranked classic practice round':'Choose a practice round',`<p>${PRACTICE_PACKS.length} fixed rounds, seven prompts each. You have 25 seconds per question. Everyone on a numbered round gets the same questions.</p>
- <form id="practice-select-form" class="rider-form"><label for="practice-select">Practice round</label><select id="practice-select">${PRACTICE_PACKS.map((pack,i)=>ranked&&!livePracticeRoute(i,undefined,false)?'':`<option value="${i}" ${i===current?'selected':''}>Round ${i+1}${i===66?' · Campus essentials':i===67?' · Greek life & athletics':i===68?' · Streets & stadiums':i===69?' · Campus shortcuts':i===70?' · San Diego by trolley':i===BETA_AFTER_CLASS_PACK?' · San Diego After Class':i===BETA_BUS_PACK?' · Ride the Bus':i===BETA_USGS_PACK?' · From Peaks to the Coast':dateLabel(i)?' · '+label(dateLabel(i))+' · '+html(SAN_SPRINT.days[dateLabel(i)].theme):''}${currentRecord(i)?' · '+M.score(currentRecord(i).rows)+' pts':''}</option>`).join('')}</select><button class="btn primary">Start round</button></form>`);
+ const themes=new Map([
+  [66,'Campus essentials'],[67,'Greek life & athletics'],[68,'Streets & stadiums'],[69,'Campus shortcuts'],[70,'San Diego by trolley'],
+  [BETA_AFTER_CLASS_PACK,'San Diego After Class'],[BETA_BUS_PACK,'Ride the Bus'],[BETA_USGS_PACK,'From Peaks to the Coast'],
+  [BETA_TOWN_PACK,'Around Town'],[BETA_BALLPARKS_PACK,'Ballparks and Box Scores'],[BETA_ART_BIRDS_PACK,'Art and Wings'],
+  [BETA_NIGHT_SKY_PACK,'Mount Laguna Night Sky'],[BETA_ROAD_TRIP_PACK,'California Road Trip'],[BETA_EXOPLANETS_PACK,'Worlds Beyond the Sun'],[BETA_LOCAL_ROOTS_PACK,'San Diego Roots']
+ ]);
+ const available=PRACTICE_PACKS.map((_,i)=>i).filter(i=>!ranked||!!livePracticeRoute(i,undefined,false));
+ const preferred=available.includes(current)?current:available[0];
+ const theme=i=>themes.has(i)?' · '+html(themes.get(i)):dateLabel(i)?' · '+label(dateLabel(i))+' · '+html(SAN_SPRINT.days[dateLabel(i)].theme):'';
+ const options=available.map(i=>{
+  const record=currentRecord(i);
+  return `<option value="${i}" ${i===preferred?'selected':''}>Round ${i+1}${theme(i)}${record?' · '+M.score(record.rows)+' pts':''}</option>`;
+ }).join('');
+
+ info(ranked?'Choose a ranked classic practice round':'Choose a practice round',`<p>${available.length} fixed rounds, seven prompts each. You have 25 seconds per question. Everyone on a numbered round gets the same questions.</p>
+ <form id="practice-select-form" class="rider-form"><label for="practice-select">Practice round</label><select id="practice-select">${options}</select><button class="btn primary">Start round</button></form>`);
  $('#practice-select-form').addEventListener('submit',e=>{e.preventDefault();const pick=Number($('#practice-select').value);dialog.close();start('practice',today(),pick,ranked?false:undefined)});
 }
 const validRider=value=>/^[A-Za-z0-9][A-Za-z0-9 _-]{1,38}[A-Za-z0-9]$/.test(value);
