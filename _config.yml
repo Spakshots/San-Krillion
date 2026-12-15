@@ -1,0 +1,8 @@
+# Only the forwarding pages are published to the legacy Pages address.
+exclude:
+  - assets
+  - css
+  - docs
+  - js
+  - tools
+  - README.md
