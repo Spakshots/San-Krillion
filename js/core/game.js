@@ -313,7 +313,9 @@ function roundKey(r){
  if(r.mode==='practice')return Number.isInteger(r.pack)?'practice-'+(r.edition>=3?'v'+r.edition+'-':r.timedPractice?'v2-':'v1-')+(r.pack+1):null;
  return r.day&&[2,3,4].includes(r.rarityEdition)?'daily-v'+r.rarityEdition+'-'+r.day:r.day||null;
 }
-function tokenKey(round){return 'sk-score-'+round}
+const scoreScope=location.origin==='https://spakshots.github.io'?'sk-beta-':'sk-';
+function tokenKey(round){return scoreScope+'score-'+round}
+function sharedKey(round){return scoreScope+'shared-'+round}
 const scoreRequests=new Map();
 function queueScore(r){
  const round=roundKey(r);
@@ -321,7 +323,7 @@ function queueScore(r){
  if(!round||r.mode==='replay'||!globalThis.isSecureContext)return;
  let token='';
  try{
-  if(localStorage.getItem('sk-shared-'+round))return;
+  if(localStorage.getItem(sharedKey(round)))return;
   token=localStorage.getItem(tokenKey(round))||'';
  }catch{}
  if(!token){
@@ -342,7 +344,7 @@ function submitQueued(round){
    if(!reply.ok)return null;
    const d=await reply.json();
    delete db.scoreQueue[round];save();
-   try{localStorage.setItem('sk-shared-'+round,'1')}catch{}
+   try{localStorage.setItem(sharedKey(round),'1')}catch{}
    return d
   }catch{return null}
  })().finally(()=>scoreRequests.delete(round));
