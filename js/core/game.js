@@ -119,26 +119,26 @@ function practicePack(requested){
  const next=valid(requested)?requested:valid(db.practiceDepthNext)?db.practiceDepthNext:68;
  db.practiceDepthNext=(next+1)%size;save();return next;
 }
-function choosePractice(){
+function choosePractice(ranked=false){
  const current=Number.isInteger(db.practiceDepthNext)?db.practiceDepthNext:68;
- const currentRecord=i=>{const edition=livePracticeRoute(i)?.edition;return edition===SAN_FACULTY_PRACTICE_EDITION?db.practiceBetaFacultyResults?.[i]:edition===SAN_BETA_PRACTICE_EDITION?db.practiceBetaHousingResults?.[i]:edition===SAN_SPRINT_EDITION?db.practiceBalanceResults?.[i]:db.practiceRarityResults?.[i]};
+ const currentRecord=i=>{const edition=livePracticeRoute(i,undefined,ranked?false:undefined)?.edition;return edition===SAN_FACULTY_PRACTICE_EDITION?db.practiceBetaFacultyResults?.[i]:edition===SAN_BETA_PRACTICE_EDITION?db.practiceBetaHousingResults?.[i]:edition===SAN_SPRINT_EDITION?db.practiceBalanceResults?.[i]:db.practiceRarityResults?.[i]};
  const dateLabel=i=>SAN_SPRINT_PRACTICE_DATES[i-SAN_SPRINT_FIRST_PRACTICE];
- info('Choose a practice round',`<p>${PRACTICE_PACKS.length} fixed rounds, seven prompts each. You have 25 seconds per question. Everyone on a numbered round gets the same questions.</p>
+ info(ranked?'Choose a ranked classic practice round':'Choose a practice round',`<p>${PRACTICE_PACKS.length} fixed rounds, seven prompts each. You have 25 seconds per question. Everyone on a numbered round gets the same questions.</p>
  <form id="practice-select-form" class="rider-form"><label for="practice-select">Practice round</label><select id="practice-select">${PRACTICE_PACKS.map((pack,i)=>`<option value="${i}" ${i===current?'selected':''}>Round ${i+1}${i===66?' · Campus essentials':i===67?' · Greek life & athletics':i===68?' · Streets & stadiums':i===69?' · Campus shortcuts':i===70?' · San Diego by trolley':dateLabel(i)?' · '+label(dateLabel(i))+' · '+html(SAN_SPRINT.days[dateLabel(i)].theme):''}${currentRecord(i)?' · '+M.score(currentRecord(i).rows)+' pts':''}</option>`).join('')}</select><button class="btn primary">Start round</button></form>`);
- $('#practice-select-form').addEventListener('submit',e=>{e.preventDefault();const pick=Number($('#practice-select').value);dialog.close();start('practice',today(),pick)});
+ $('#practice-select-form').addEventListener('submit',e=>{e.preventDefault();const pick=Number($('#practice-select').value);dialog.close();start('practice',today(),pick,ranked?false:undefined)});
 }
 const validRider=value=>/^[A-Za-z0-9][A-Za-z0-9 _-]{1,38}[A-Za-z0-9]$/.test(value);
-function start(mode,day=today(),pick){
+function start(mode,day=today(),pick,facultyPreference){
  if(mode!=='replay'&&!(mode==='daily'&&db.results[day])&&!validRider(prefs.rider||'')){
-  editRider(()=>start(mode,day,pick));return
+  editRider(()=>start(mode,day,pick,facultyPreference));return
  }
  if(prefs.sound)MesaSfx.arm();stop();if(mode==='daily'&&db.results[day]){chime('advance');result={...db.results[day],tiered:!!db.results[day].tiered,mode,day};showResults();return}
  if(mode==='daily'&&db.pending?.day===day){state=db.pending;if(!state.routeIds)state.routeIds=state.day<DEPTH_DAY?M.route(bankFor(state),state.seed).map(q=>q.id):dailyQuestionIds(state.day,bankFor(state),state.rarityEdition>=3,state.rarityEdition);if(!state.tiered){state.rows=state.rows.map(row=>row.points?{...row,points:M.rarity(row.points).points,examplePoints:M.rarity(row.examplePoints).points}:row);state.tiered=true;persist()}if(state.inTransit){nextRound();return}if(state.idx>=7){finish();return}MesaWorld.to(M.distance(state.rows));renderRound();return}
  state={mode,day,edition:mode==='practice'?SAN_RARITY_PRACTICE:undefined,rarityEdition:mode==='practice'?undefined:SAN_SPRINT.days[day]?betaHousingDailyEdition(day,SAN_SPRINT_DAY_EDITION):day>=SAN_RARITY_START?2:undefined,seed:mode==='practice'?String(Date.now()):day,idx:0,rows:[],deadline:null,reveal:false,inTransit:false,tiered:true};
- if(mode==='practice'){state.pack=practicePack(pick);const round=livePracticeRoute(state.pack);state.edition=round.edition;state.routeIds=shufflePracticeQuestions(round.ids)}
+ if(mode==='practice'){state.pack=practicePack(pick);const round=livePracticeRoute(state.pack,undefined,facultyPreference);state.edition=round.edition;state.routeIds=shufflePracticeQuestions(round.ids)}
  else{
   state.routeIds=dailyQuestionIds(state.day,bankFor(state),true,state.rarityEdition);
-  if(isSanBeta()&&state.day>='2026-12-15'){
+  if(facultyReleaseEnabled()&&state.day>='2026-12-15'){
    state.routeIds=FACULTY_BETA.apply(state.routeIds,state.day);
    if(SAN_SPRINT.days[state.day])state.rarityEdition=SAN_BETA_DAILY_EDITION;
   }
@@ -195,6 +195,10 @@ function renderRound(focusInput=false){
  if(s.reveal){bindMissingAnswer(q.id);if(r?.points&&willWait)animateReward(r,band);if(!willWait&&!dialog.open)$('#advance').focus({preventScroll:true});return}
  const f=$('#guess-form');f.addEventListener('submit',e=>{e.preventDefault();submit()});const entry=$('#guess');entry.addEventListener('input',clearCorrection);
  entry.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.isComposing||e.keyCode===229||e.repeat))return;
+  if(e.key==='Enter'&&suggestions.length&&M.norm(entry.value)===suggestionKey){
+   e.preventDefault();acceptCorrection(chosenSuggestion);return;
+  }
   if(!suggestions.length)return;
   if(e.key==='Escape'){e.preventDefault();clearCorrection();return}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();chosenSuggestion=(chosenSuggestion+(e.key==='ArrowDown'?1:suggestions.length-1))%suggestions.length;drawCorrection()}
@@ -271,7 +275,7 @@ function clearCorrection(){
 }
 function drawCorrection(){
  const box=$('#correction');$('#feedback').textContent='';
- box.innerHTML=suggestions.map((x,i)=>`<button type="button" class="suggestion" data-go="correct" data-day="${i}" aria-pressed="${i===chosenSuggestion}" aria-label="Use ${html(x.names[0])}">${html(x.names[0])}</button>`).join('');
+ box.innerHTML=suggestions.map((x,i)=>`<button type="button" class="suggestion" data-go="correct" data-day="${i}" aria-pressed="${i===chosenSuggestion}" aria-label="Select ${html(x.names[0])}; press Enter to accept">${html(x.names[0])}</button>`).join('');
  box.hidden=false;$('.answer-messages').scrollTop=0;
 }
 function submit(){
@@ -279,10 +283,11 @@ function submit(){
  if(state.deadline&&Date.now()>=state.deadline){lock(null,'time');return}
  const inp=$('#guess'),v=inp.value.trim(),key=M.norm(v);
  if(!key){clearCorrection();$('#feedback').textContent='Type an answer first.';inp.focus();return}
- if(suggestions.length&&key===suggestionKey){acceptCorrection(chosenSuggestion);return}
- const q=current(),a=M.match(q,v),short=M.confirmShorthand(q,v,a);
- if(a&&!short){lock(a,'answer',v);return}
- clearCorrection();suggestions=short?[short]:M.suggest(q,v);suggestionKey=key;
+ if(suggestions.length&&key===suggestionKey){inp.focus({preventScroll:true});return}
+ const q=current(),a=M.match(q,v);
+ // Any expansion or alternate label is a proposal, never an automatic score.
+ if(a&&key===M.norm(a.names[0])){lock(a,'answer',v);return}
+ clearCorrection();suggestions=a?[a]:M.suggest(q,v);suggestionKey=key;
  if(suggestions.length){drawCorrection();inp.focus({preventScroll:true})}
  else {
   const feedback=$('#feedback');feedback.textContent='Not an answer';
@@ -294,6 +299,10 @@ function submit(){
   }
   if(performance.now()-lastMiss>220){lastMiss=performance.now();chime('miss')}
  }
+}
+function chooseCorrection(i){
+ if(!state||state.reveal||state.inTransit||!suggestions[i])return;
+ chosenSuggestion=i;drawCorrection();$('#guess')?.focus({preventScroll:true});
 }
 function acceptCorrection(i){
  if(!state||state.reveal||state.inTransit||!suggestions[i])return;
@@ -465,9 +474,9 @@ function showResults(){
   <header class="simple-score"><div><h1 id="run-title">${n}<span> pts</span></h1></div>
   ${roundKey(r)?'<div class="simple-standing" id="compare-result" role="status"></div>':''}</header>
   ${roundKey(r)?'<details class="leaderboard" id="leaderboard"><summary>Leaderboard</summary><div class="score-disclosure-body"><p class="leaderboard-note" id="leaderboard-note">Loading this round…</p><ol id="leaderboard-scores"></ol></div></details>':''}
-  ${r.mode==='practice'&&r.edition===SAN_FACULTY_PRACTICE_EDITION?'<p class="caption">Faculty beta practice · unranked</p>':''}
+  ${r.mode==='practice'&&r.edition===SAN_FACULTY_PRACTICE_EDITION?'<p class="caption">Faculty practice · unranked</p>':''}
   ${routeLog(r)}
-  <footer class="simple-actions">${r.mode==='practice'?`<button class="btn primary" data-go="practice"${Number.isInteger(r.pack)?` data-day="${(r.pack+1)%PRACTICE_PACKS.length}"`:''}>Next practice</button>`:r.mode==='daily'?'<button class="btn" data-go="share">Copy scorecard</button>':''}<button class="btn ${r.mode==='practice'?'quiet':'primary quiet'}" data-go="home">Back to campus</button></footer>
+  <footer class="simple-actions">${r.mode==='practice'?`<button class="btn primary" data-go="${facultyReleaseEnabled()&&r.edition!==SAN_FACULTY_PRACTICE_EDITION?'ranked-practice-next':'practice'}"${Number.isInteger(r.pack)?` data-day="${(r.pack+1)%PRACTICE_PACKS.length}"`:''}>Next practice</button>`:r.mode==='daily'?'<button class="btn" data-go="share">Copy scorecard</button>':''}<button class="btn ${r.mode==='practice'?'quiet':'primary quiet'}" data-go="home">Back to campus</button></footer>
  </article></div>`,'ride-results',z),r.mode==='archive'?'archive':'play');
  const prepareStop=details=>{const row=r.rows[Number(details.dataset.stop)];mountAnswerExplorer(details,forQuestion(r,row?.id))};
  for(const details of main.querySelectorAll('.stop-entry'))details.addEventListener('toggle',()=>{if(details.open)prepareStop(details)});
@@ -544,6 +553,7 @@ function info(title,body){$('#dialog-title').textContent=title;$('#dialog-body')
 function showMenu(openOptions=false){
  info('Menu',`<nav class="menu-list" aria-label="Game menu">
  <button data-menu="daily">Daily</button><button data-menu="choose-practice">Practice rounds</button>
+ ${facultyReleaseEnabled()?'<button data-menu="ranked-practice">Ranked classic practice</button>':''}
  <button data-menu="archive">Archive</button><button data-menu="stats">Stats</button></nav>
  <details class="menu-options" ${openOptions?'open':''}><summary>Options</summary>
  <button id="menu-sound" data-menu="sound" aria-pressed="${prefs.sound}">Sound: ${prefs.sound?'On':'Off'}</button>
@@ -585,7 +595,8 @@ function go(id,day){
  case'help':return $('#help').click();case'sources':return $('#sources').click();
  case'daylight':return info('San Diego daylight','<p>The route follows daylight at SDSU, regardless of your device’s time zone. The warm twilight backdrop appears at dawn and dusk. Right now: <strong>'+(Mesa.sunAngle(new Date())>=-.833?'day':'night')+'</strong>.</p>');
  case'home':return home();case'daily':return start('daily');case'practice':return start('practice',today(),day===undefined?undefined:Number(day));case'replay':return start('replay',result?.day||today());
- case'choose-practice':return choosePractice();case'archive':return archive();case'stats':return stats();case'past':if(db.results[day]||db.archiveResults?.[day]){result={...(db.results[day]||db.archiveResults[day]),mode:'archive',day};return showResults()}return start('archive',day);
+ case'choose-practice':return choosePractice();case'ranked-practice':return choosePractice(true);
+ case'ranked-practice-next':return start('practice',today(),day===undefined?undefined:Number(day),false);case'archive':return archive();case'stats':return stats();case'past':if(db.results[day]||db.archiveResults?.[day]){result={...(db.results[day]||db.archiveResults[day]),mode:'archive',day};return showResults()}return start('archive',day);
  case'beta-faculty-ticket':if(db.practiceBetaFacultyResults?.[day]){result={...db.practiceBetaFacultyResults[day],mode:'practice',pack:Number(day),edition:SAN_FACULTY_PRACTICE_EDITION,timedPractice:true};return showResults()}return stats();
  case'beta-housing-ticket':if(db.practiceBetaHousingResults?.[day]){result={...db.practiceBetaHousingResults[day],mode:'practice',pack:Number(day),edition:SAN_BETA_PRACTICE_EDITION,timedPractice:true};return showResults()}return stats();
  case'balance-ticket':if(db.practiceBalanceResults?.[day]){result={...db.practiceBalanceResults[day],mode:'practice',pack:Number(day),edition:SAN_SPRINT_EDITION,timedPractice:true};return showResults()}return stats();
@@ -594,7 +605,7 @@ function go(id,day){
  case'depth-ticket':if(db.practiceDepthResults?.[day]){result={...db.practiceDepthResults[day],mode:'practice',pack:Number(day),edition:3,timedPractice:true};return showResults()}return stats();
  case'practice-ticket':if(db.practiceTimedResults?.[day]){result={...db.practiceTimedResults[day],mode:'practice',pack:Number(day),timedPractice:true};return showResults()}return stats();
  case'untimed-ticket':if(db.practiceResults?.[day]){result={...db.practiceResults[day],mode:'practice',pack:Number(day),timedPractice:false};return showResults()}return stats();
- case'correct':return acceptCorrection(Number(day));case'skip':return lock(null,'skip');case'advance':return advance();case'share':return share();
+ case'correct':return chooseCorrection(Number(day));case'skip':return lock(null,'skip');case'advance':return advance();case'share':return share();
  }
 }
 main.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go,b.dataset.day)});
