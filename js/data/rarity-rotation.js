@@ -39,10 +39,16 @@ function rarityHash(value){
  for(let i=0;i<value.length;i++)n=Math.imul(n^value.charCodeAt(i),16777619);
  return n>>>0
 }
-function livePracticeRoute(index,beta=housingReleaseEnabled()){
+const SAN_FACULTY_PRACTICE_EDITION=9;
+function livePracticeRoute(index,beta=housingReleaseEnabled(),faculty=isSanBeta()){
  const date=SAN_SPRINT_PRACTICE_DATES[index-SAN_SPRINT_FIRST_PRACTICE];
- if(date){const ids=dailyQuestionIds(date,WEEK_BANK,true,SAN_SPRINT_DAY_EDITION);return {edition:beta&&SAN_BETA_HOUSING.route(ids)?SAN_BETA_PRACTICE_EDITION:SAN_SPRINT_EDITION,ids,date}}
+ if(date){
+  const ids=dailyQuestionIds(date,WEEK_BANK,true,SAN_SPRINT_DAY_EDITION);
+  if(faculty)return {edition:SAN_FACULTY_PRACTICE_EDITION,ids:FACULTY_BETA.apply(ids,date,index),date};
+  return {edition:beta&&SAN_BETA_HOUSING.route(ids)?SAN_BETA_PRACTICE_EDITION:SAN_SPRINT_EDITION,ids,date}
+ }
  const original=practiceRouteConfig(index);
+ if(original&&faculty)return {edition:SAN_FACULTY_PRACTICE_EDITION,ids:FACULTY_BETA.apply(original.ids,null,index)};
  return original?{edition:beta&&SAN_BETA_HOUSING.route(original.ids)?SAN_BETA_PRACTICE_EDITION:SAN_RARITY_PRACTICE,ids:original.ids}:null
 }
 function rarityBoard(r){
@@ -84,6 +90,10 @@ function rankedOptions(q){
 }
 function scoredQuestion(q,r){
  if(!q)return q;
+ if(r.mode==='practice'&&r.edition===SAN_FACULTY_PRACTICE_EDITION){
+  const edition=livePracticeRoute(r.pack,true,false)?.edition;
+  return scoredQuestion(q,{...r,edition});
+ }
  if(r.mode==='practice'&&r.edition===SAN_BETA_PRACTICE_EDITION){
   return SAN_BETA_HOUSING.score(scoredQuestion(q,{...r,edition:r.pack>=SAN_SPRINT_FIRST_PRACTICE?SAN_SPRINT_EDITION:SAN_RARITY_PRACTICE}));
  }
