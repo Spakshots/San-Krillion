@@ -42,6 +42,8 @@ function rarityHash(value){
 const SAN_FACULTY_PRACTICE_EDITION=9,SAN_CATEGORY_PRACTICE_EDITION=10;
 function facultyReleaseEnabled(){return isSanBeta()||globalThis.SAN_ENABLE_FACULTY_RELEASE===true}
 function livePracticeRoute(index,beta=housingReleaseEnabled(),faculty=facultyReleaseEnabled()){
+ if(index===BETA_EXOPLANETS_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_EXOPLANETS.ids.slice()}:null;
+ if(index===BETA_ROAD_TRIP_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_ROAD_TRIP.ids.slice()}:null;
  if(index===BETA_NIGHT_SKY_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_NIGHT_SKY.ids.slice()}:null;
  if(index===BETA_ART_BIRDS_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_ART_BIRDS.ids.slice()}:null;
  if(index===BETA_BALLPARKS_PACK)return faculty?{edition:SAN_FACULTY_PRACTICE_EDITION,ids:BETA_BALLPARKS.ids.slice()}:null;
